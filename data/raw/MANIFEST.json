@@ -1,0 +1,175 @@
+{
+  "dataset": "meghanadh/SearchTome",
+  "requested_revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+  "resolved_revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+  "last_modified": "2026-10-11T08:05:46+00:00",
+  "license": "cc-by-sa-4.0",
+  "downloaded_at_utc": "2026-12-02T03:47:44+00:00",
+  "local_dir": "data/raw/searchtome",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 2504,
+      "sha256": "9e75dd981de037ec3769f24f790e126bc5a160b6871f510214e68dc70649aeeb"
+    },
+    {
+      "path": "education/corpus.jsonl",
+      "bytes": 192215,
+      "sha256": "33c1701fc870b7978d7b3a8b754b9cf0ee62432e98e10bcec6219a2d2767969b",
+      "records": 8
+    },
+    {
+      "path": "education/dev.jsonl",
+      "bytes": 39976,
+      "sha256": "7e66e32c7ec7460ec60eca42ee95234b359318221eb9b335fab8805c9ff95a0b",
+      "records": 86
+    },
+    {
+      "path": "education/test.jsonl",
+      "bytes": 211015,
+      "sha256": "88773cf2bae4d81f4f2e8092eb57a476ae274b2930c5f3ff570d8ea022974dc7",
+      "records": 437
+    },
+    {
+      "path": "education/train.jsonl",
+      "bytes": 131482,
+      "sha256": "70ab6df54c6cc959299348f0b6c4954315dcb3a619e6e7e63fc66032363a9b46",
+      "records": 308
+    },
+    {
+      "path": "finance/corpus.jsonl",
+      "bytes": 440321,
+      "sha256": "0a1ef89aaa2d4f2a983ea2538443981be92a4284a18fd6cd41395cc7902f4597",
+      "records": 86
+    },
+    {
+      "path": "finance/dev.jsonl",
+      "bytes": 74817,
+      "sha256": "9e0ab5db603b18813ed62bf901202b8eddd863b35e36f2f4b3fb0c9b45f089ac",
+      "records": 180
+    },
+    {
+      "path": "finance/test.jsonl",
+      "bytes": 462074,
+      "sha256": "c82ad05946727b6bf56d71039264a520159e362eab4460ae6217fa030414aeaa",
+      "records": 1214
+    },
+    {
+      "path": "finance/train.jsonl",
+      "bytes": 306707,
+      "sha256": "ff702d5db7d9f086f3d328c4ab7aae4f4bd3552a295c789212b3248da71527d6",
+      "records": 940
+    },
+    {
+      "path": "law/corpus.jsonl",
+      "bytes": 316293,
+      "sha256": "a7920f15cfe5fd06f7f5075c856625b310d03e3f563882ab705d3164f18e3aa4",
+      "records": 47
+    },
+    {
+      "path": "law/dev.jsonl",
+      "bytes": 67188,
+      "sha256": "476eb796842b7a05bb8f58b600da683a42ba7bf71456d90fd4acc7c7ed48bb73",
+      "records": 152
+    },
+    {
+      "path": "law/test.jsonl",
+      "bytes": 370716,
+      "sha256": "65ecae97ca23052c0a0466ab60a40fa9ca0e24aa99b6947e311aed1327ebf59b",
+      "records": 820
+    },
+    {
+      "path": "law/train.jsonl",
+      "bytes": 224715,
+      "sha256": "e0c83f2154a60e170cdbed790b88f48cf653a393b8cc78322ae9e3c52ea1df23",
+      "records": 591
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1553,
+      "sha256": "da6a1fa3ceb4b333beda49f07fe0a0d2e9d249cc14b0bf4472f348a38e91924b"
+    },
+    {
+      "path": "medicine/corpus.jsonl",
+      "bytes": 715381,
+      "sha256": "a45b98525f2623b7d9599aacf24874a677f2ac6ef1715acb130a69442d8fe6d4",
+      "records": 121
+    },
+    {
+      "path": "medicine/dev.jsonl",
+      "bytes": 143573,
+      "sha256": "38f70ff7397bfd7e05e25d920662d6520ca8f97ab60dc0b00f11d9a19e6e62ac",
+      "records": 346
+    },
+    {
+      "path": "medicine/test.jsonl",
+      "bytes": 811036,
+      "sha256": "329b8a2cc3b392ee9358373694ce1ae097cb50c5c6a6fee3664239adcd7265dd",
+      "records": 1996
+    },
+    {
+      "path": "medicine/train.jsonl",
+      "bytes": 549722,
+      "sha256": "da1f2960646ef13b3704d11827711b0696399ca2b8db8894c93fa1b6ce2bd2f1",
+      "records": 1473
+    },
+    {
+      "path": "natural_sciences/corpus.jsonl",
+      "bytes": 183751,
+      "sha256": "366df2e3022099a753ace6c11dd999e4fc51d3035cbef68e42fd372e257f48ba",
+      "records": 34
+    },
+    {
+      "path": "natural_sciences/dev.jsonl",
+      "bytes": 38903,
+      "sha256": "c9d1a076be4d8ac41aa0f966d25752c4ebe90926fdd69d0f11d474a0e9a90d8e",
+      "records": 94
+    },
+    {
+      "path": "natural_sciences/test.jsonl",
+      "bytes": 227106,
+      "sha256": "7bc9804bfd6d63f169e9da3e455d98da2da462f0d583b394c3cf83000223fcbc",
+      "records": 579
+    },
+    {
+      "path": "natural_sciences/train.jsonl",
+      "bytes": 143737,
+      "sha256": "108d1e97711bd87bace3f840b8329eb1e376379f15d91f6ee54c8941494e3ac5",
+      "records": 435
+    },
+    {
+      "path": "README.md",
+      "bytes": 6468,
+      "sha256": "3f49f4f0129ccf77e91b8b1f872c2805559f10cf7de56a7173a5c23b172a0835"
+    },
+    {
+      "path": "social_sciences/corpus.jsonl",
+      "bytes": 420897,
+      "sha256": "89150e6cc66f4c58997c470d6cee6e2d37491d64e3fdef54d42fa808710449d3",
+      "records": 117
+    },
+    {
+      "path": "social_sciences/dev.jsonl",
+      "bytes": 75589,
+      "sha256": "e54dd3b902c9b4c8817be4514520da18663e5fd0ec456486e3c9d1a3a636bebe",
+      "records": 198
+    },
+    {
+      "path": "social_sciences/test.jsonl",
+      "bytes": 377382,
+      "sha256": "4dfe8e7404187742b9645aac993e170c9a833825cb0623cdb4c9c7e961708b1f",
+      "records": 959
+    },
+    {
+      "path": "social_sciences/train.jsonl",
+      "bytes": 230529,
+      "sha256": "8789dc9a8d909afa4c0a7955645ec50d6d2553cadfcf525d2b54d6cf9413efa9",
+      "records": 658
+    },
+    {
+      "path": "stats.json",
+      "bytes": 746,
+      "sha256": "ea857d9ed1b95b7668804a065624b2cf8b0b86ecad7608a555aa22e4b41944e0"
+    }
+  ]
+}

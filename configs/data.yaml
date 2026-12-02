@@ -1,0 +1,16 @@
+# Pinned dataset sources. Change revision only deliberately and record it in docs/experiment_protocol.md.
+searchtome:
+  repo_id: meghanadh/SearchTome
+  repo_type: dataset
+  revision: 48d3b3545950b3857dc3657fb22e4b79b8ed8df5   # HF commit, lastModified 2026-10-11
+  license: cc-by-sa-4.0
+  local_dir: data/raw/searchtome
+  domains: [education, finance, law, medicine, natural_sciences, social_sciences]
+  dev_domain: natural_sciences      # roadmap 2.3: develop on one domain first
+  expected_counts:                  # from the dataset card / stats.json at this revision; verified in 2.2
+    education:        {corpus: 8,   train: 308,  dev: 86,  test: 437}
+    finance:          {corpus: 86,  train: 940,  dev: 180, test: 1214}
+    law:              {corpus: 47,  train: 591,  dev: 152, test: 820}
+    medicine:         {corpus: 121, train: 1473, dev: 346, test: 1996}
+    natural_sciences: {corpus: 34,  train: 435,  dev: 94,  test: 579}
+    social_sciences:  {corpus: 117, train: 658,  dev: 198, test: 959}

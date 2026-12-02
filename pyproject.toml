@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adaptive-stair"
+version = "0.1.0"
+description = "Structure-aware retrieval & reliability benchmark: STAIR reimplementation, hybrid LTR and abstention."
+requires-python = ">=3.11,<3.12"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: requires a CUDA GPU", "network: requires internet access"]

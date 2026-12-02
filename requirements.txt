@@ -1,0 +1,41 @@
+# Pinned dependencies for Adaptive-STAIR (Python 3.11, Windows/Linux, CUDA 12.4 wheels).
+# Install torch first from the CUDA index, see README "Setup".
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+
+# LLM fine-tuning
+transformers==4.48.3
+peft==0.14.0
+accelerate==1.3.0
+bitsandbytes==0.45.2
+tokenizers==0.21.0
+sentencepiece==0.2.0
+
+# Data
+datasets==3.2.0
+huggingface_hub==0.28.1
+pandas==2.2.3
+pyarrow==18.1.0
+numpy==1.26.4
+
+# Retrieval baselines
+rank-bm25==0.2.2
+sentence-transformers==3.4.1
+faiss-cpu==1.10.0
+
+# Classical ML / ranking / stats
+scikit-learn==1.6.1
+xgboost==2.1.4
+lightgbm==4.6.0
+scipy==1.15.1
+
+# Tracking, config, viz
+mlflow==2.20.1
+pyyaml==6.0.2
+matplotlib==3.10.0
+seaborn==0.13.2
+tqdm==4.67.1
+
+# Dev
+pytest==8.3.4
+jupyter==1.1.1

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data (downloaded / generated; reproducible via scripts). Keep manifests.
+data/raw/**
+data/processed/**
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/raw/MANIFEST.json
+
+# Models, checkpoints, indexes
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.faiss
+checkpoints/
+experiments/**/checkpoints/
+hf_cache/
+
+# Tracking
+mlruns/
+mlartifacts/
+wandb/
+
+# Logs / OS / IDE
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

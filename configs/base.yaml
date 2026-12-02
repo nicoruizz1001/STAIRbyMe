@@ -1,0 +1,23 @@
+# Global defaults shared by all experiments.
+project: adaptive-stair
+seed: 42
+deterministic: true          # deterministic cuDNN / torch algorithms where supported
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  results: results
+  experiments: experiments
+
+tracking:
+  backend: mlflow
+  tracking_uri: mlruns        # local file store, relative to repo root
+  experiment_name: adaptive-stair
+
+logging:
+  level: INFO
+  dir: logs
+
+eval:
+  ranking_depth: 10
+  ks: [1, 3, 5, 10]
