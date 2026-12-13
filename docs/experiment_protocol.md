@@ -62,6 +62,22 @@ ECE (15 equal-mass bins), risk–coverage curves, selective accuracy at 80 % / 9
 - Ranker (M10) training uses **out-of-fold** base-retriever scores on train (k = 5, grouped by gold section)
   so that fine-tuned retrievers are never scored on their own training queries.
 - Near-duplicate queries across splits are audited in task 2.9 before any modelling.
+  **Result (2026-12-13, `results/data_audit/leakage_summary.json`):** a pair is a duplicate when TF-IDF cosine
+  (word 1–2 grams, single-character tokens kept) is ≥ 0.85, or when the queries match after lowercasing and
+  removing punctuation. The threshold was set by reading sampled pairs before any modelling: from 0.85 up, pairs
+  are paraphrases with the same answer. Below about 0.83 they are different questions from the same template.
+  71 test queries (1.2 %) have a duplicate in train/dev, and 69 train/dev queries have a duplicate in test.
+  **Decisions:**
+  1. The official splits are not changed and are not regrouped.
+  2. The 69 train/dev queries that duplicate a test query are excluded from all development use (fine-tuning,
+     tuning, selection, ranker and classifier training) through `use_for_development`. This is the default of
+     `load_queries` (config `exclude_test_near_dups_from_training`).
+  3. The primary test metric uses the full official test split (paper-comparable). A secondary "clean test"
+     result on the 5,934 `test_clean` queries is reported as a robustness check.
+  4. The 15 dev queries that duplicate train queries stay in dev and are flagged (`dev_overlaps_train`).
+     They mirror the train–test overlap left in the official test split.
+- Each section ID in `queries.parquet` (`gold_section_id`) is canonical (`<domain>/<number>`). Every retriever
+  must output these IDs.
 - Custom datasets (Unanswerable, Dynamic) must not overlap with the official test queries.
 
 ## 5. Statistical analysis plan
@@ -105,6 +121,17 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
 - First look after download (2.1): titles carry section numbering (e.g. natural_sciences `1.1 Soil texture`), so
   parent paths may be recoverable from the numbers. Education titles are chapter-level only (`1. …` to `8. …`, depth 1),
   which means **no within-book hierarchy for that domain** unless we go back to the source textbook.
+- **ToC reconstruction (2.6, `results/data_audit/toc_summary.json`):** hierarchy comes from heading numbers only.
+  No corpus row is a chapter, so every chapter, and finance's intermediate levels such as `1.3`, is an inferred
+  node with an unknown title (68 inferred nodes in total). Section depth is 1 for education, 2 for law, medicine,
+  natural sciences and social sciences, and 2–3 for finance. Finance has 10 numbering gaps (e.g. `1.3.2` and `4.6`
+  are absent from the release). Natural sciences lists `4.2` before `4.1`. Hierarchy is therefore shallow in most
+  domains: the "hierarchy" signal for M8 is mainly chapter membership plus the book title. Education contributes
+  no hierarchy beyond the book root and is reported separately for RQ1.
+- Finance text contains PDF running headers (`Page | N`, `PRINCIPLES OF FINANCIAL ACCOUNTING`). They are kept in
+  `text`. Whether to strip them is an EDA (2.11) item.
+- One section (`medicine/11.5`, 40 words) is under 50 words. 31 sections have no train queries, and 23 test
+  queries point to them.
 
 ## 8. Reproducibility rules (task 1.10)
 
@@ -118,3 +145,5 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-01 | v0.1 created | Initial protocol |
+| 2026-12-13 | §4: leakage audit result and decisions (exclude 69 train/dev near-duplicates of test from development; report full and clean test) | Task 2.9, decided before any modelling |
+| 2026-12-13 | §7: ToC reconstruction rule: hierarchy from heading numbers only; missing ancestors are inferred nodes with `title=None` | Task 2.6, no invented structure |

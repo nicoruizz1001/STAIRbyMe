@@ -5,7 +5,7 @@
 titles), compares it with lexical, dense, zero-shot and DSI baselines, and extends it with a
 **learned hybrid ranker** and a **calibrated abstention** model.
 
-> Status: **Phase 1 complete. Phase 2 underway with the pinned data audit and source loader.**
+> Status: **Phase 1 complete. Phase 2: processed tables, ToC, validation and leakage audit done; EDA, label review and dataset card pending.**
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -63,6 +63,7 @@ pytest                            # minimal test suite
 python scripts/download_searchtome.py
 python scripts/audit_searchtome.py               # natural sciences development domain
 python scripts/audit_searchtome.py --domain all  # verify the complete release
+python scripts/build_processed.py                # IDs, ToC, parquet tables, validation, leakage audit
 ```
 This downloads [`meghanadh/SearchTome`](https://huggingface.co/datasets/meghanadh/SearchTome) at the commit
 pinned in `configs/data.yaml` and writes `data/raw/MANIFEST.json` with SHA-256 hashes and record counts.
@@ -75,9 +76,24 @@ revision, all six domains passed with 413 corpus records and 11,466 queries (4,4
 Each domain comes from one textbook. Corpus rows carry `title` and `content`. Query rows carry
 `query_id`, `query`, `gold_doc_title`, and a synthetic `answer`. The release provides numbered
 headings but has no explicit parent IDs or complete table of contents. For example, the natural
-sciences corpus includes `1.1 Soil texture` without a chapter 1 row. Canonical IDs and hierarchy
-reconstruction are pending. The source loader keeps exact titles and the official splits. Use
-`train` and `dev` for development and reserve `test` for final evaluation.
+sciences corpus includes `1.1 Soil texture` without a chapter 1 row.
+
+`build_processed.py` writes to `data/processed/`:
+
+| File | Rows | Content |
+|---|---|---|
+| `documents.parquet` | 413 | one row per section: `section_id` (`<domain>/<number>`, e.g. `finance/1.3.1`), parent, path, raw `content` and normalized `text`, query coverage, ToC flags |
+| `queries.parquet` | 11,466 | `query_uid` (`<domain>/<split>/<id>`), `gold_section_id`, official split, leakage flags |
+| `toc.parquet` | 487 | every ToC node, including book roots and the 68 inferred ancestors (`title=None`) |
+| `query_duplicate_pairs.parquet` | 136 | exact and near-duplicate query pairs within each domain |
+
+The hierarchy comes only from heading numbers. Ancestors with no corpus row are flagged as inferred, and
+their titles are left unknown rather than invented. Validation, ToC and leakage reports are in
+`results/data_audit/`, and `data/processed/MANIFEST.json` records the input revision and output hashes.
+
+Load queries with `adaptive_stair.data.processed.load_queries`. It returns `train` and `dev` by default,
+drops the 69 train/dev queries that duplicate a test query, and raises unless `allow_test=True` is
+passed for the final evaluation. See `docs/experiment_protocol.md` §4 for the leakage decisions.
 
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.

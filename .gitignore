@@ -13,6 +13,7 @@ data/processed/**
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/raw/MANIFEST.json
+!data/processed/MANIFEST.json
 
 # Models, checkpoints, indexes
 *.safetensors

@@ -14,3 +14,21 @@ searchtome:
     medicine:         {corpus: 121, train: 1473, dev: 346, test: 1996}
     natural_sciences: {corpus: 34,  train: 435,  dev: 94,  test: 579}
     social_sciences:  {corpus: 117, train: 658,  dev: 198, test: 959}
+  # Book titles for the ToC root nodes, taken from the dataset card's attribution table (not invented).
+  book_titles:
+    education:        Action Research
+    finance:          Principles of Financial Accounting
+    law:              Introduction to Intellectual Property
+    medicine:         Nursing Assistant
+    natural_sciences: Introduction to Soil Science
+    social_sciences:  Foundations of Aural Skills
+
+# Roadmap 2.5-2.9: processed tables, validation and leakage audit (scripts/build_processed.py).
+processing:
+  processed_dir: data/processed
+  report_dir: results/data_audit
+  min_section_words: 50             # sections shorter than this get the short_section warning
+  near_dup_threshold: 0.85          # TF-IDF (word 1-2 gram) cosine; chosen by reading sampled pairs, see protocol section 4
+  confusable_heading_ratio: 0.9     # difflib ratio for the confusable_heading ToC flag
+  generic_headings: [introduction, summary, wrap up, overview, conclusion, review]
+  exclude_test_near_dups_from_training: true
