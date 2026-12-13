@@ -5,7 +5,7 @@
 titles), compares it with lexical, dense, zero-shot and DSI baselines, and extends it with a
 **learned hybrid ranker** and a **calibrated abstention** model.
 
-> Status: **Phase 1 complete (setup and protocol); Phase 2 started (data pinned).** No results yet.
+> Status: **Phase 1 complete. Phase 2 underway with the pinned data audit and source loader.**
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -61,9 +61,23 @@ pytest                            # minimal test suite
 ## Data
 ```bash
 python scripts/download_searchtome.py
+python scripts/audit_searchtome.py               # natural sciences development domain
+python scripts/audit_searchtome.py --domain all  # verify the complete release
 ```
 This downloads [`meghanadh/SearchTome`](https://huggingface.co/datasets/meghanadh/SearchTome) at the commit
 pinned in `configs/data.yaml` and writes `data/raw/MANIFEST.json` with SHA-256 hashes and record counts.
+
+The audit checks local file hashes against the manifest and validates required fields, corpus title
+uniqueness, exact gold-title matches within each domain, and split-local query IDs. At the pinned
+revision, all six domains passed with 413 corpus records and 11,466 queries (4,405 train, 1,056 dev,
+6,005 test). Natural sciences has 34 corpus records and 435 train, 94 dev, and 579 test queries.
+
+Each domain comes from one textbook. Corpus rows carry `title` and `content`. Query rows carry
+`query_id`, `query`, `gold_doc_title`, and a synthetic `answer`. The release provides numbered
+headings but has no explicit parent IDs or complete table of contents. For example, the natural
+sciences corpus includes `1.1 Soil texture` without a chapter 1 row. Canonical IDs and hierarchy
+reconstruction are pending. The source loader keeps exact titles and the official splits. Use
+`train` and `dev` for development and reserve `test` for final evaluation.
 
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.
