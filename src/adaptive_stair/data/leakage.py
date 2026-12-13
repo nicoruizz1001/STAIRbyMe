@@ -10,6 +10,8 @@ from __future__ import annotations
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from .text import match_key
+
 PAIR_COLUMNS = ["domain", "uid_a", "split_a", "uid_b", "split_b", "cosine", "exact", "same_gold", "query_a", "query_b"]
 
 
@@ -82,4 +84,42 @@ def annotate_queries(queries: pd.DataFrame, pairs: pd.DataFrame, exclude_test_ne
         development &= ~out["near_dup_of_test"]
     out["use_for_development"] = development
     out["test_clean"] = (out["split"] == "test") & ~out["overlaps_train_dev"]
+    return out
+
+
+NO_ANSWER_KEYS = frozenset({"no answer"})
+
+
+def add_answer_groups(queries: pd.DataFrame) -> pd.DataFrame:
+    """Group queries that share an identical answer within a domain (roadmap 2.9, paraphrase twins).
+
+    SearchTome was built as question/paraphrase pairs that share one synthetic answer, and the two members
+    of a pair often sit in different splits. Query-text similarity misses most of them, so they are found
+    through the answer.
+
+    - ``answer_group``: ``<domain>/a<n>``, shared by queries with the same normalized answer.
+      ``No answer`` rows are not grouped (each gets its own group).
+    - ``answer_group_size``: members in the group.
+    - ``is_no_answer``: the synthetic answer is literally "No answer".
+    - ``twin_in_train`` / ``twin_in_dev``: another member of the group is in that split.
+    - ``test_twin_free``: test query with no twin in train/dev and no near-duplicate in train/dev.
+    - ``dev_twin_free``: dev query with no twin in train and no near-duplicate in train.
+    """
+    out = queries.copy()
+    keys = out["answer"].map(match_key)
+    out["is_no_answer"] = keys.isin(NO_ANSWER_KEYS)
+    keys = keys.where(~out["is_no_answer"], "\x00" + out["query_uid"])   # never group "No answer" rows
+    codes = pd.Series(pd.factorize(out["domain"] + "\x01" + keys)[0], index=out.index)
+    out["answer_group"] = out["domain"] + "/a" + codes.astype(str)
+    group = out.groupby("answer_group")
+    out["answer_group_size"] = group["query_uid"].transform("count")
+    for split in ("train", "dev"):
+        in_split = (out["split"] == split).astype(int)
+        others = in_split.groupby(out["answer_group"]).transform("sum") - in_split
+        out[f"twin_in_{split}"] = others > 0
+    is_test, is_dev = out["split"] == "test", out["split"] == "dev"
+    near = out.get("overlaps_train_dev", pd.Series(False, index=out.index))
+    dev_near = out.get("dev_overlaps_train", pd.Series(False, index=out.index))
+    out["test_twin_free"] = is_test & ~out["twin_in_train"] & ~out["twin_in_dev"] & ~near
+    out["dev_twin_free"] = is_dev & ~out["twin_in_train"] & ~dev_near
     return out

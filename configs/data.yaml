@@ -30,5 +30,6 @@ processing:
   min_section_words: 50             # sections shorter than this get the short_section warning
   near_dup_threshold: 0.85          # TF-IDF (word 1-2 gram) cosine; chosen by reading sampled pairs, see protocol section 4
   confusable_heading_ratio: 0.9     # difflib ratio for the confusable_heading ToC flag
+  misaligned_boundary_share: 0.2   # boundary_misaligned when more than this share of a section precedes its own heading
   generic_headings: [introduction, summary, wrap up, overview, conclusion, review]
   exclude_test_near_dups_from_training: true

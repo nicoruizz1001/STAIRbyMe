@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from adaptive_stair.data.download import sha256_file
-from adaptive_stair.data.leakage import annotate_queries, find_duplicate_pairs
+from adaptive_stair.data.leakage import add_answer_groups, annotate_queries, find_duplicate_pairs
 from adaptive_stair.data.processed import (
     DOCUMENTS_FILE, PAIRS_FILE, QUERIES_FILE, TOC_FILE,
     add_section_coverage, build_documents, build_queries, build_toc_table, validate,
@@ -25,6 +25,24 @@ from adaptive_stair.data.processed import (
 from adaptive_stair.data.searchtome import load_searchtome_domain
 from adaptive_stair.data.toc import build_toc
 from adaptive_stair.utils.config import REPO_ROOT, load_yaml
+
+
+PIPELINE_STEPS = [
+    "load: read each domain's corpus/train/dev/test JSONL at the pinned revision; validate fields, unique titles, "
+    "split-local query IDs and exact gold-title matches (searchtome.load_searchtome_domain)",
+    "toc: parse heading numbers; section_id=<domain>/<number>; create inferred ancestors with title=None; "
+    "flag gaps, order, prefix/confusable/generic headings (toc.build_toc)",
+    "normalize: NFKC, typographic quotes/dashes to ASCII, unify newlines, collapse spaces and blank lines; "
+    "raw text kept in content/query_raw (text.normalize_text)",
+    "boundaries: locate each section's own heading in its text; pre_heading_share and boundary_misaligned",
+    "coverage: queries per section and split",
+    "near-duplicates: TF-IDF word 1-2 gram cosine >= near_dup_threshold or identical match_key, within domain "
+    "(leakage.find_duplicate_pairs); flags and use_for_development (leakage.annotate_queries)",
+    "answer twins: group identical normalized answers within domain; twin and twin-free flags (leakage.add_answer_groups)",
+    "validate: IDs, gold references, paths, counts vs config, duplicate content; any error stops the build "
+    "(processed.validate)",
+    "write: parquet tables, reports, and this manifest with SHA-256 of every output",
+]
 
 
 def _git_state() -> dict[str, object]:
@@ -43,6 +61,8 @@ def _toc_summary(toc_table: pd.DataFrame, documents: pd.DataFrame) -> dict[str, 
             "inferred_nodes": int((~nodes["in_corpus"] & (nodes["depth"] > 0)).sum()),
             "section_depths": {int(k): int(v) for k, v in docs["depth"].value_counts().sort_index().items()},
             "max_depth": int(docs["depth"].max()),
+            "boundary_misaligned_sections": int(docs["boundary_misaligned"].sum()),
+            "heading_not_found": docs.loc[~docs["heading_found"], "section_id"].tolist(),
             "flag_counts": dict(sorted(flags.items())),
             "flagged_nodes": {flag: nodes.loc[nodes["toc_flags"].map(lambda f, flag=flag: flag in f), "node_id"].tolist()
                               for flag in sorted(flags) if flag not in ("inferred_from_numbering", "title_unknown",
@@ -73,6 +93,17 @@ def _leakage_summary(queries: pd.DataFrame, pairs: pd.DataFrame, threshold: floa
         "conflicting_label_exact_dups": per_domain(queries["conflicting_label_dup"]),
         "excluded_from_development": per_domain(queries["split"].isin(["train", "dev"]) & ~queries["use_for_development"]),
         "clean_test_queries": per_domain(queries["test_clean"]),
+        "answer_twins": {
+            "note": "Queries sharing an identical answer (paraphrase pairs). Pairs always share the gold section.",
+            "groups_by_size": {int(k): int(v) for k, v in
+                               queries.drop_duplicates("answer_group")["answer_group_size"].value_counts().sort_index().items()},
+            "no_answer_rows": per_domain(queries["is_no_answer"]),
+            "test_with_twin_in_train_dev": per_domain(test & (queries["twin_in_train"] | queries["twin_in_dev"])),
+            "dev_with_twin_in_train": per_domain((queries["split"] == "dev") & queries["twin_in_train"]),
+            "test_twin_free": per_domain(queries["test_twin_free"]),
+            "dev_twin_free": per_domain(queries["dev_twin_free"]),
+            "groups_with_multiple_gold": int((queries.groupby("answer_group")["gold_section_id"].nunique() > 1).sum()),
+        },
     }
 
 
@@ -90,7 +121,7 @@ def main() -> None:
         toc = build_toc(domain, list(dataset.sections_by_title), source["book_titles"].get(domain),
                         generic_headings=tuple(cfg["generic_headings"]),
                         confusable_ratio=cfg["confusable_heading_ratio"])
-        documents.append(build_documents(dataset, toc))
+        documents.append(build_documents(dataset, toc, cfg["misaligned_boundary_share"]))
         queries.append(build_queries(dataset, toc))
         tocs.append(build_toc_table(toc))
     documents, queries, toc_table = (pd.concat(f, ignore_index=True) for f in (documents, queries, tocs))
@@ -98,6 +129,7 @@ def main() -> None:
     documents = add_section_coverage(documents, queries)
     pairs = find_duplicate_pairs(queries, cfg["near_dup_threshold"])
     queries = annotate_queries(queries, pairs, cfg["exclude_test_near_dups_from_training"])
+    queries = add_answer_groups(queries)
 
     errors, warnings = validate(documents, queries, toc_table, source["expected_counts"], cfg["min_section_words"])
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -123,6 +155,7 @@ def main() -> None:
                    "raw_manifest_sha256": sha256_file(raw_manifest)},
         "code": _git_state(),
         "processing_config": cfg,
+        "steps": PIPELINE_STEPS,
         "files": [{"path": name, "rows": len(frame), "sha256": sha256_file(out_dir / name)}
                   for name, frame in outputs.items()],
     }

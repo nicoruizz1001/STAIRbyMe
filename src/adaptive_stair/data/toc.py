@@ -46,6 +46,24 @@ def section_id(domain: str, number: tuple[int, ...]) -> str:
     return f"{domain}/{number_str(number)}"
 
 
+def heading_position(number: tuple[int, ...] | None, heading_text: str, text: str) -> int | None:
+    """Character offset of a section's own heading inside its text, or None if not found.
+
+    Words may be split by any punctuation, case or line breaks (e.g. ``PROTONOTATION/\\nSHORTHAND``).
+    ``number + heading`` is preferred. If that is absent, the first occurrence of the heading alone is used.
+    """
+    words = re.findall(r"\w+", heading_text)[:8]
+    if not words:
+        return None
+    heading = r"\W+".join(map(re.escape, words))
+    patterns = [rf"(?<![\d.]){re.escape(number_str(number))}\.?\W*{heading}"] if number else []
+    for pattern in [*patterns, heading]:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            return match.start()
+    return None
+
+
 @dataclass
 class TocNode:
     node_id: str

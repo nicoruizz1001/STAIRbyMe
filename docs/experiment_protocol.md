@@ -76,6 +76,13 @@ ECE (15 equal-mass bins), risk–coverage curves, selective accuracy at 80 % / 9
      result on the 5,934 `test_clean` queries is reported as a robustness check.
   4. The 15 dev queries that duplicate train queries stay in dev and are flagged (`dev_overlaps_train`).
      They mirror the train–test overlap left in the official test split.
+- **Paraphrase twins (found in 2.12, recorded 2026-12-13):** queries come in question/paraphrase pairs that share one
+  synthetic answer and one gold section, and the pairs straddle splits. 3,924 test queries (65 %) and 550 dev
+  queries (52 %) have a twin on the training side. Query-text similarity (above) found only 71 of these.
+  Twin-free subsets: `test_twin_free` (2,031) and `dev_twin_free` (494). **Evaluation policy: OPEN, to be
+  decided before any Phase 3 tuning** and then logged in §9. Until then the decisions above apply unchanged.
+- **Label audit (2.12):** first pass on 120 development queries: 87.5 % correct (95 % CI 80–92 %), 12.5 % ambiguous,
+  0 wrong. Reported as an approximate ceiling note next to Recall@1. Never used for tuning.
 - Each section ID in `queries.parquet` (`gold_section_id`) is canonical (`<domain>/<number>`). Every retriever
   must output these IDs.
 - Custom datasets (Unanswerable, Dynamic) must not overlap with the official test queries.
@@ -128,6 +135,8 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
   are absent from the release). Natural sciences lists `4.2` before `4.1`. Hierarchy is therefore shallow in most
   domains: the "hierarchy" signal for M8 is mainly chapter membership plus the book title. Education contributes
   no hierarchy beyond the book root and is reported separately for RQ1.
+- **Section boundaries:** finance (43 rows) and law (13 rows) were cut at page boundaries, so a row can start
+  with the previous section's tail (`boundary_misaligned`). 1,098 queries point to such rows. This is a stratum for RQ1.
 - Finance text contains PDF running headers (`Page | N`, `PRINCIPLES OF FINANCIAL ACCOUNTING`). They are kept in
   `text`. Whether to strip them is an EDA (2.11) item.
 - One section (`medicine/11.5`, 40 words) is under 50 words. 31 sections have no train queries, and 23 test
@@ -147,3 +156,4 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
 | 2026-12-01 | v0.1 created | Initial protocol |
 | 2026-12-13 | §4: leakage audit result and decisions (exclude 69 train/dev near-duplicates of test from development; report full and clean test) | Task 2.9, decided before any modelling |
 | 2026-12-13 | §7: ToC reconstruction rule: hierarchy from heading numbers only; missing ancestors are inferred nodes with `title=None` | Task 2.6, no invented structure |
+| 2026-12-13 | §4/§7: paraphrase-twin finding, boundary misalignment, label-audit result; twin evaluation policy left open | Tasks 2.11–2.12, before any modelling |

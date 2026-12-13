@@ -137,3 +137,19 @@ def test_real_build_is_consistent():
         ids = queries.loc[queries["split"] == split].groupby("domain")["query_id"]
         assert (ids.min() == 0).all() and (ids.max() + 1 == ids.size()).all()
     assert not queries.loc[queries["split"] == "test", "use_for_development"].any()
+
+
+@real_data
+def test_real_build_records_known_data_issues():
+    """Pin the Phase 2 findings so a pipeline change that alters them is noticed."""
+    documents = pd.read_parquet(PROCESSED / "documents.parquet")
+    queries = pd.read_parquet(PROCESSED / "queries.parquet")
+    assert documents["heading_found"].all()
+    misaligned = documents[documents["boundary_misaligned"]].groupby("domain").size().to_dict()
+    assert misaligned == {"finance": 43, "law": 13}
+    test = queries[queries["split"] == "test"]
+    assert int((test["twin_in_train"] | test["twin_in_dev"]).sum()) == 3924
+    assert int(test["test_twin_free"].sum()) == 2031
+    assert int(queries["is_no_answer"].sum()) == 22
+    twins = queries[queries["answer_group_size"] == 2]
+    assert (twins.groupby("answer_group")["gold_section_id"].nunique() == 1).all()

@@ -19,19 +19,28 @@ import pandas as pd
 
 from .searchtome import QUERY_SPLITS, SearchTomeDomain
 from .text import match_key, normalize_text, word_count
-from .toc import Toc, number_str
+from .toc import Toc, heading_position, number_str
 
 DEV_SPLITS = ("train", "dev")
 DOCUMENTS_FILE, QUERIES_FILE, TOC_FILE = "documents.parquet", "queries.parquet", "toc.parquet"
 PAIRS_FILE = "query_duplicate_pairs.parquet"
 
 
-def build_documents(dataset: SearchTomeDomain, toc: Toc) -> pd.DataFrame:
+def build_documents(dataset: SearchTomeDomain, toc: Toc, misaligned_share: float = 0.2) -> pd.DataFrame:
+    """One row per corpus section.
+
+    ``pre_heading_share`` is the share of the text that comes *before* the section's own heading. In
+    finance and law the release cut sections at page boundaries, so a row can start with the end of the
+    previous section. Rows above ``misaligned_share`` get ``boundary_misaligned``. The text is kept as is:
+    the gold labels refer to these rows.
+    """
     rows = []
     for node in toc.sections():
         section = dataset.sections_by_title[node.title]
         text = normalize_text(section.content)
         path = toc.path(node.node_id)
+        position = heading_position(node.number, node.heading_text, text)
+        pre_share = round(position / len(text), 3) if position is not None else None
         rows.append({
             "section_id": node.node_id,
             "doc_id": toc.domain,
@@ -50,6 +59,9 @@ def build_documents(dataset: SearchTomeDomain, toc: Toc) -> pd.DataFrame:
             "n_chars": len(text),
             "n_words": word_count(text),
             "content_sha1": hashlib.sha1(text.encode("utf-8")).hexdigest(),
+            "heading_found": position is not None,
+            "pre_heading_share": pre_share,
+            "boundary_misaligned": pre_share is not None and pre_share > misaligned_share,
             "corpus_order": node.corpus_order,
             "toc_flags": list(node.flags),
         })

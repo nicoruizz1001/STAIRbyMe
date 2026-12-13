@@ -5,7 +5,7 @@
 titles), compares it with lexical, dense, zero-shot and DSI baselines, and extends it with a
 **learned hybrid ranker** and a **calibrated abstention** model.
 
-> Status: **Phase 1 complete. Phase 2: processed tables, ToC, validation and leakage audit done; EDA, label review and dataset card pending.**
+> Status: **Phases 1–2 complete** (data pipeline, EDA, label audit, dataset card). One open decision before Phase 3: the evaluation policy for paraphrase twins (protocol §4).
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -94,6 +94,12 @@ their titles are left unknown rather than invented. Validation, ToC and leakage 
 Load queries with `adaptive_stair.data.processed.load_queries`. It returns `train` and `dev` by default,
 drops the 69 train/dev queries that duplicate a test query, and raises unless `allow_test=True` is
 passed for the final evaluation. See `docs/experiment_protocol.md` §4 for the leakage decisions.
+
+**Read [`docs/dataset_card.md`](docs/dataset_card.md) before using the data.** The main known issue is that
+65 % of test queries have a paraphrase twin (same answer, same gold section) in train or dev. EDA:
+`notebooks/01_searchtome_eda.ipynb` (figures in `results/figures/eda/`). Label audit: rubric
+`docs/label_audit_rubric.md`, results in `results/label_audit/`. The first pass was done by an LLM and awaits
+human verification.
 
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.
