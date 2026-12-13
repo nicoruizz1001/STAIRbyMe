@@ -1,0 +1,50 @@
+{
+  "created_at_utc": "2026-12-13T21:42:51+00:00",
+  "source": {
+    "dataset": "meghanadh/SearchTome",
+    "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+    "raw_manifest_sha256": "8a523e124788a235e84ab92673b195f1e2e0729f3701a620c12256e89c9be609"
+  },
+  "code": {
+    "commit": "b3dffdc4ecae8257694f3ae8b0991e097928dd37",
+    "dirty": false
+  },
+  "processing_config": {
+    "processed_dir": "data/processed",
+    "report_dir": "results/data_audit",
+    "min_section_words": 50,
+    "near_dup_threshold": 0.85,
+    "confusable_heading_ratio": 0.9,
+    "generic_headings": [
+      "introduction",
+      "summary",
+      "wrap up",
+      "overview",
+      "conclusion",
+      "review"
+    ],
+    "exclude_test_near_dups_from_training": true
+  },
+  "files": [
+    {
+      "path": "documents.parquet",
+      "rows": 413,
+      "sha256": "534b8a10f60f2a01a9cf80b94c797d8cc762e98483952b0a6ed08d19116ec09c"
+    },
+    {
+      "path": "queries.parquet",
+      "rows": 11466,
+      "sha256": "7e93fbfd01bbcbd448435d498ad77ae3188ad1c0a7fae50aba02056f8b79324e"
+    },
+    {
+      "path": "toc.parquet",
+      "rows": 487,
+      "sha256": "d4ee4fa83de08b106cb2cc6a3e1c72b57d51fea3090c56875571873ffe77bfc4"
+    },
+    {
+      "path": "query_duplicate_pairs.parquet",
+      "rows": 136,
+      "sha256": "d12f58995a0d94c23a6610c473ea3d335c0309c737c7f6096824e0b5f9ff40c0"
+    }
+  ]
+}

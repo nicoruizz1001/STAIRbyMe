@@ -1,0 +1,58 @@
+{
+  "near_dup_threshold": 0.85,
+  "pairs": {
+    "total": 136,
+    "exact": 14,
+    "test_vs_train_dev": 72,
+    "dev_vs_train": 15,
+    "within_split": 49,
+    "different_gold": 7
+  },
+  "test_queries_overlapping_train_dev": {
+    "total": 71,
+    "education": 4,
+    "finance": 11,
+    "law": 6,
+    "medicine": 30,
+    "natural_sciences": 5,
+    "social_sciences": 15
+  },
+  "train_dev_queries_near_dup_of_test": {
+    "total": 69,
+    "education": 4,
+    "finance": 12,
+    "law": 6,
+    "medicine": 28,
+    "natural_sciences": 5,
+    "social_sciences": 14
+  },
+  "dev_queries_overlapping_train": {
+    "total": 15,
+    "finance": 1,
+    "law": 5,
+    "medicine": 8,
+    "social_sciences": 1
+  },
+  "conflicting_label_exact_dups": {
+    "total": 2,
+    "social_sciences": 2
+  },
+  "excluded_from_development": {
+    "total": 69,
+    "education": 4,
+    "finance": 12,
+    "law": 6,
+    "medicine": 28,
+    "natural_sciences": 5,
+    "social_sciences": 14
+  },
+  "clean_test_queries": {
+    "total": 5934,
+    "education": 433,
+    "finance": 1203,
+    "law": 814,
+    "medicine": 1966,
+    "natural_sciences": 574,
+    "social_sciences": 944
+  }
+}

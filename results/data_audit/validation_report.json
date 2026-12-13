@@ -1,0 +1,46 @@
+{
+  "errors": [],
+  "warnings": {
+    "short_sections": [
+      {
+        "section_id": "medicine/11.5",
+        "n_words": 40
+      }
+    ],
+    "duplicate_query_records_within_split": 2,
+    "sections_without_train_queries": [
+      "finance/1.4.2",
+      "finance/1.7.4",
+      "finance/5.4.7",
+      "finance/5.4.8",
+      "finance/7.4",
+      "law/4.4",
+      "medicine/2.1",
+      "medicine/3.6",
+      "medicine/5.4",
+      "medicine/5.25",
+      "medicine/8.9",
+      "medicine/8.12",
+      "medicine/11.5",
+      "social_sciences/1.2",
+      "social_sciences/2.7",
+      "social_sciences/2.8",
+      "social_sciences/4.1",
+      "social_sciences/4.2",
+      "social_sciences/4.3",
+      "social_sciences/4.4",
+      "social_sciences/4.5",
+      "social_sciences/6.8",
+      "social_sciences/7.12",
+      "social_sciences/8.7",
+      "social_sciences/8.9",
+      "social_sciences/9.4",
+      "social_sciences/10.10",
+      "social_sciences/15.1",
+      "social_sciences/15.5",
+      "social_sciences/15.6",
+      "social_sciences/15.9"
+    ],
+    "test_queries_on_sections_without_train_queries": 23
+  }
+}
