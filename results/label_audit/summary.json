@@ -1,0 +1,364 @@
+{
+  "reviewers": [
+    "claude-first-pass"
+  ],
+  "overall": {
+    "n": 120,
+    "correct": {
+      "count": 105,
+      "rate": 0.875,
+      "ci95": [
+        0.804,
+        0.923
+      ]
+    },
+    "ambiguous": {
+      "count": 15,
+      "rate": 0.125,
+      "ci95": [
+        0.077,
+        0.196
+      ]
+    },
+    "wrong": {
+      "count": 0,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.031
+      ]
+    },
+    "unsupported": {
+      "count": 0,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.031
+      ]
+    },
+    "underspecified": {
+      "count": 11,
+      "rate": 0.092,
+      "ci95": [
+        0.052,
+        0.157
+      ]
+    },
+    "title_mismatch": {
+      "count": 4,
+      "rate": 0.033,
+      "ci95": [
+        0.013,
+        0.083
+      ]
+    }
+  },
+  "by_domain": {
+    "education": {
+      "n": 20,
+      "correct": {
+        "count": 19,
+        "rate": 0.95,
+        "ci95": [
+          0.764,
+          0.991
+        ]
+      },
+      "ambiguous": {
+        "count": 1,
+        "rate": 0.05,
+        "ci95": [
+          0.009,
+          0.236
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 3,
+        "rate": 0.15,
+        "ci95": [
+          0.052,
+          0.36
+        ]
+      },
+      "title_mismatch": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      }
+    },
+    "finance": {
+      "n": 20,
+      "correct": {
+        "count": 12,
+        "rate": 0.6,
+        "ci95": [
+          0.387,
+          0.781
+        ]
+      },
+      "ambiguous": {
+        "count": 8,
+        "rate": 0.4,
+        "ci95": [
+          0.219,
+          0.613
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 5,
+        "rate": 0.25,
+        "ci95": [
+          0.112,
+          0.469
+        ]
+      },
+      "title_mismatch": {
+        "count": 2,
+        "rate": 0.1,
+        "ci95": [
+          0.028,
+          0.301
+        ]
+      }
+    },
+    "law": {
+      "n": 20,
+      "correct": {
+        "count": 17,
+        "rate": 0.85,
+        "ci95": [
+          0.64,
+          0.948
+        ]
+      },
+      "ambiguous": {
+        "count": 3,
+        "rate": 0.15,
+        "ci95": [
+          0.052,
+          0.36
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "title_mismatch": {
+        "count": 2,
+        "rate": 0.1,
+        "ci95": [
+          0.028,
+          0.301
+        ]
+      }
+    },
+    "medicine": {
+      "n": 20,
+      "correct": {
+        "count": 20,
+        "rate": 1.0,
+        "ci95": [
+          0.839,
+          1.0
+        ]
+      },
+      "ambiguous": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 1,
+        "rate": 0.05,
+        "ci95": [
+          0.009,
+          0.236
+        ]
+      },
+      "title_mismatch": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      }
+    },
+    "natural_sciences": {
+      "n": 20,
+      "correct": {
+        "count": 20,
+        "rate": 1.0,
+        "ci95": [
+          0.839,
+          1.0
+        ]
+      },
+      "ambiguous": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "title_mismatch": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      }
+    },
+    "social_sciences": {
+      "n": 20,
+      "correct": {
+        "count": 17,
+        "rate": 0.85,
+        "ci95": [
+          0.64,
+          0.948
+        ]
+      },
+      "ambiguous": {
+        "count": 3,
+        "rate": 0.15,
+        "ci95": [
+          0.052,
+          0.36
+        ]
+      },
+      "wrong": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "unsupported": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      },
+      "underspecified": {
+        "count": 2,
+        "rate": 0.1,
+        "ci95": [
+          0.028,
+          0.301
+        ]
+      },
+      "title_mismatch": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.161
+        ]
+      }
+    }
+  }
+}

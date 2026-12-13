@@ -54,5 +54,62 @@
     "medicine": 1966,
     "natural_sciences": 574,
     "social_sciences": 944
+  },
+  "answer_twins": {
+    "note": "Queries sharing an identical answer (paraphrase pairs). Pairs always share the gold section.",
+    "groups_by_size": {
+      "1": 2572,
+      "2": 4327,
+      "3": 57,
+      "4": 12,
+      "6": 1,
+      "7": 1,
+      "8": 1
+    },
+    "no_answer_rows": {
+      "total": 22,
+      "education": 6,
+      "finance": 6,
+      "law": 4,
+      "medicine": 4,
+      "social_sciences": 2
+    },
+    "test_with_twin_in_train_dev": {
+      "total": 3924,
+      "education": 265,
+      "finance": 857,
+      "law": 521,
+      "medicine": 1330,
+      "natural_sciences": 391,
+      "social_sciences": 560
+    },
+    "dev_with_twin_in_train": {
+      "total": 550,
+      "education": 43,
+      "finance": 93,
+      "law": 79,
+      "medicine": 185,
+      "natural_sciences": 49,
+      "social_sciences": 101
+    },
+    "test_twin_free": {
+      "total": 2031,
+      "education": 169,
+      "finance": 352,
+      "law": 293,
+      "medicine": 650,
+      "natural_sciences": 183,
+      "social_sciences": 384
+    },
+    "dev_twin_free": {
+      "total": 494,
+      "education": 43,
+      "finance": 86,
+      "law": 68,
+      "medicine": 155,
+      "natural_sciences": 45,
+      "social_sciences": 97
+    },
+    "groups_with_multiple_gold": 2
   }
 }

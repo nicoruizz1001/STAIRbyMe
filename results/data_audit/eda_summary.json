@@ -1,0 +1,526 @@
+{
+  "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+  "domain_balance": [
+    {
+      "domain": "education",
+      "train": 308,
+      "dev": 86,
+      "test": 437,
+      "queries": 831,
+      "sections": 8,
+      "share_of_queries": 0.072,
+      "queries_per_section": 103.9,
+      "test_to_train": 1.42
+    },
+    {
+      "domain": "finance",
+      "train": 940,
+      "dev": 180,
+      "test": 1214,
+      "queries": 2334,
+      "sections": 86,
+      "share_of_queries": 0.204,
+      "queries_per_section": 27.1,
+      "test_to_train": 1.29
+    },
+    {
+      "domain": "law",
+      "train": 591,
+      "dev": 152,
+      "test": 820,
+      "queries": 1563,
+      "sections": 47,
+      "share_of_queries": 0.136,
+      "queries_per_section": 33.3,
+      "test_to_train": 1.39
+    },
+    {
+      "domain": "medicine",
+      "train": 1473,
+      "dev": 346,
+      "test": 1996,
+      "queries": 3815,
+      "sections": 121,
+      "share_of_queries": 0.333,
+      "queries_per_section": 31.5,
+      "test_to_train": 1.36
+    },
+    {
+      "domain": "natural_sciences",
+      "train": 435,
+      "dev": 94,
+      "test": 579,
+      "queries": 1108,
+      "sections": 34,
+      "share_of_queries": 0.097,
+      "queries_per_section": 32.6,
+      "test_to_train": 1.33
+    },
+    {
+      "domain": "social_sciences",
+      "train": 658,
+      "dev": 198,
+      "test": 959,
+      "queries": 1815,
+      "sections": 117,
+      "share_of_queries": 0.158,
+      "queries_per_section": 15.5,
+      "test_to_train": 1.46
+    }
+  ],
+  "query_words": [
+    {
+      "domain": "education",
+      "n": 831.0,
+      "mean": 14.1,
+      "min": 5.0,
+      "p05": 8.0,
+      "p25": 11.0,
+      "median": 13.0,
+      "p75": 16.5,
+      "p95": 23.5,
+      "max": 45.0
+    },
+    {
+      "domain": "finance",
+      "n": 2334.0,
+      "mean": 14.9,
+      "min": 3.0,
+      "p05": 8.0,
+      "p25": 11.0,
+      "median": 14.0,
+      "p75": 18.0,
+      "p95": 24.0,
+      "max": 37.0
+    },
+    {
+      "domain": "law",
+      "n": 1563.0,
+      "mean": 16.1,
+      "min": 4.0,
+      "p05": 8.0,
+      "p25": 12.0,
+      "median": 15.0,
+      "p75": 19.0,
+      "p95": 28.0,
+      "max": 58.0
+    },
+    {
+      "domain": "medicine",
+      "n": 3815.0,
+      "mean": 13.8,
+      "min": 3.0,
+      "p05": 7.0,
+      "p25": 10.0,
+      "median": 13.0,
+      "p75": 16.0,
+      "p95": 22.0,
+      "max": 47.0
+    },
+    {
+      "domain": "natural_sciences",
+      "n": 1108.0,
+      "mean": 13.9,
+      "min": 4.0,
+      "p05": 7.0,
+      "p25": 10.0,
+      "median": 13.0,
+      "p75": 17.0,
+      "p95": 24.0,
+      "max": 53.0
+    },
+    {
+      "domain": "social_sciences",
+      "n": 1815.0,
+      "mean": 14.1,
+      "min": 4.0,
+      "p05": 8.0,
+      "p25": 11.0,
+      "median": 13.0,
+      "p75": 16.0,
+      "p95": 23.0,
+      "max": 43.0
+    }
+  ],
+  "section_words": [
+    {
+      "domain": "education",
+      "n": 8.0,
+      "mean": 3615.6,
+      "min": 1961.0,
+      "p05": 2254.3,
+      "p25": 2949.75,
+      "median": 3632.5,
+      "p75": 4357.0,
+      "p95": 4881.599999999999,
+      "max": 5072.0
+    },
+    {
+      "domain": "finance",
+      "n": 86.0,
+      "mean": 791.8,
+      "min": 100.0,
+      "p05": 206.25,
+      "p25": 305.75,
+      "median": 414.5,
+      "p75": 878.0,
+      "p95": 2448.25,
+      "max": 5494.0
+    },
+    {
+      "domain": "law",
+      "n": 47.0,
+      "mean": 1026.0,
+      "min": 117.0,
+      "p05": 208.90000000000003,
+      "p25": 340.5,
+      "median": 681.0,
+      "p75": 1529.5,
+      "p95": 2727.8,
+      "max": 3813.0
+    },
+    {
+      "domain": "medicine",
+      "n": 121.0,
+      "mean": 880.7,
+      "min": 40.0,
+      "p05": 152.0,
+      "p25": 233.0,
+      "median": 484.0,
+      "p75": 921.0,
+      "p95": 3222.0,
+      "max": 6878.0
+    },
+    {
+      "domain": "natural_sciences",
+      "n": 34.0,
+      "mean": 813.7,
+      "min": 173.0,
+      "p05": 239.15,
+      "p25": 485.75,
+      "median": 653.0,
+      "p75": 819.75,
+      "p95": 2129.5999999999995,
+      "max": 2279.0
+    },
+    {
+      "domain": "social_sciences",
+      "n": 117.0,
+      "mean": 568.7,
+      "min": 106.0,
+      "p05": 171.4,
+      "p25": 331.0,
+      "median": 518.0,
+      "p75": 776.0,
+      "p95": 1119.8,
+      "max": 2440.0
+    }
+  ],
+  "share_sections_over_256_words": 0.823,
+  "hierarchy": [
+    {
+      "domain": "education",
+      "depth_1": 8,
+      "depth_2": 0,
+      "depth_3": 0,
+      "chapters": 8,
+      "inferred_nodes": 0,
+      "sections_per_chapter": 1.0
+    },
+    {
+      "domain": "finance",
+      "depth_1": 0,
+      "depth_2": 21,
+      "depth_3": 65,
+      "chapters": 7,
+      "inferred_nodes": 29,
+      "sections_per_chapter": 12.3
+    },
+    {
+      "domain": "law",
+      "depth_1": 0,
+      "depth_2": 47,
+      "depth_3": 0,
+      "chapters": 5,
+      "inferred_nodes": 5,
+      "sections_per_chapter": 9.4
+    },
+    {
+      "domain": "medicine",
+      "depth_1": 0,
+      "depth_2": 121,
+      "depth_3": 0,
+      "chapters": 11,
+      "inferred_nodes": 11,
+      "sections_per_chapter": 11.0
+    },
+    {
+      "domain": "natural_sciences",
+      "depth_1": 0,
+      "depth_2": 34,
+      "depth_3": 0,
+      "chapters": 8,
+      "inferred_nodes": 8,
+      "sections_per_chapter": 4.2
+    },
+    {
+      "domain": "social_sciences",
+      "depth_1": 0,
+      "depth_2": 117,
+      "depth_3": 0,
+      "chapters": 15,
+      "inferred_nodes": 15,
+      "sections_per_chapter": 7.8
+    }
+  ],
+  "coverage": [
+    {
+      "domain": "education",
+      "sections": 8.0,
+      "train_queries_per_section_median": 39.0,
+      "train_queries_per_section_max": 57.0,
+      "sections_without_train": 0.0,
+      "sections_with_1_2_train": 0.0,
+      "test_queries_on_uncovered": 0.0,
+      "spearman_train_vs_test": 0.7,
+      "spearman_words_vs_train": 0.96
+    },
+    {
+      "domain": "finance",
+      "sections": 86.0,
+      "train_queries_per_section_median": 7.0,
+      "train_queries_per_section_max": 64.0,
+      "sections_without_train": 5.0,
+      "sections_with_1_2_train": 3.0,
+      "test_queries_on_uncovered": 6.0,
+      "spearman_train_vs_test": 0.83,
+      "spearman_words_vs_train": 0.73
+    },
+    {
+      "domain": "law",
+      "sections": 47.0,
+      "train_queries_per_section_median": 10.0,
+      "train_queries_per_section_max": 48.0,
+      "sections_without_train": 1.0,
+      "sections_with_1_2_train": 1.0,
+      "test_queries_on_uncovered": 0.0,
+      "spearman_train_vs_test": 0.91,
+      "spearman_words_vs_train": 0.94
+    },
+    {
+      "domain": "medicine",
+      "sections": 121.0,
+      "train_queries_per_section_median": 6.0,
+      "train_queries_per_section_max": 76.0,
+      "sections_without_train": 7.0,
+      "sections_with_1_2_train": 5.0,
+      "test_queries_on_uncovered": 6.0,
+      "spearman_train_vs_test": 0.89,
+      "spearman_words_vs_train": 0.88
+    },
+    {
+      "domain": "natural_sciences",
+      "sections": 34.0,
+      "train_queries_per_section_median": 10.0,
+      "train_queries_per_section_max": 32.0,
+      "sections_without_train": 0.0,
+      "sections_with_1_2_train": 0.0,
+      "test_queries_on_uncovered": 0.0,
+      "spearman_train_vs_test": 0.72,
+      "spearman_words_vs_train": 0.93
+    },
+    {
+      "domain": "social_sciences",
+      "sections": 117.0,
+      "train_queries_per_section_median": 5.0,
+      "train_queries_per_section_max": 17.0,
+      "sections_without_train": 18.0,
+      "sections_with_1_2_train": 10.0,
+      "test_queries_on_uncovered": 11.0,
+      "spearman_train_vs_test": 0.8,
+      "spearman_words_vs_train": 0.5
+    }
+  ],
+  "page_furniture": [
+    {
+      "domain": "education",
+      "lines": 4512,
+      "page_marker_lines": 0,
+      "sections_with_page_markers": 0,
+      "repeated_short_lines": 576
+    },
+    {
+      "domain": "finance",
+      "lines": 14115,
+      "page_marker_lines": 227,
+      "sections_with_page_markers": 86,
+      "repeated_short_lines": 6898
+    },
+    {
+      "domain": "law",
+      "lines": 4022,
+      "page_marker_lines": 0,
+      "sections_with_page_markers": 0,
+      "repeated_short_lines": 327
+    },
+    {
+      "domain": "medicine",
+      "lines": 12392,
+      "page_marker_lines": 0,
+      "sections_with_page_markers": 0,
+      "repeated_short_lines": 911
+    },
+    {
+      "domain": "natural_sciences",
+      "lines": 2718,
+      "page_marker_lines": 0,
+      "sections_with_page_markers": 0,
+      "repeated_short_lines": 76
+    },
+    {
+      "domain": "social_sciences",
+      "lines": 9459,
+      "page_marker_lines": 0,
+      "sections_with_page_markers": 0,
+      "repeated_short_lines": 864
+    }
+  ],
+  "title_word_in_query": [
+    {
+      "domain": "education",
+      "dev": 0.686,
+      "test": 0.661,
+      "train": 0.718
+    },
+    {
+      "domain": "finance",
+      "dev": 0.456,
+      "test": 0.47,
+      "train": 0.485
+    },
+    {
+      "domain": "law",
+      "dev": 0.434,
+      "test": 0.409,
+      "train": 0.411
+    },
+    {
+      "domain": "medicine",
+      "dev": 0.506,
+      "test": 0.445,
+      "train": 0.473
+    },
+    {
+      "domain": "natural_sciences",
+      "dev": 0.426,
+      "test": 0.534,
+      "train": 0.501
+    },
+    {
+      "domain": "social_sciences",
+      "dev": 0.475,
+      "test": 0.513,
+      "train": 0.538
+    }
+  ],
+  "boundaries": [
+    {
+      "domain": "education",
+      "sections": 8,
+      "misaligned_sections": 0,
+      "mean_pre_heading_share": 0.0,
+      "max_pre_heading_share": 0.0,
+      "queries_on_misaligned": 0
+    },
+    {
+      "domain": "finance",
+      "sections": 86,
+      "misaligned_sections": 43,
+      "mean_pre_heading_share": 0.27,
+      "max_pre_heading_share": 0.871,
+      "queries_on_misaligned": 775
+    },
+    {
+      "domain": "law",
+      "sections": 47,
+      "misaligned_sections": 13,
+      "mean_pre_heading_share": 0.145,
+      "max_pre_heading_share": 0.768,
+      "queries_on_misaligned": 323
+    },
+    {
+      "domain": "medicine",
+      "sections": 121,
+      "misaligned_sections": 0,
+      "mean_pre_heading_share": 0.0,
+      "max_pre_heading_share": 0.0,
+      "queries_on_misaligned": 0
+    },
+    {
+      "domain": "natural_sciences",
+      "sections": 34,
+      "misaligned_sections": 0,
+      "mean_pre_heading_share": 0.002,
+      "max_pre_heading_share": 0.035,
+      "queries_on_misaligned": 0
+    },
+    {
+      "domain": "social_sciences",
+      "sections": 117,
+      "misaligned_sections": 0,
+      "mean_pre_heading_share": 0.0,
+      "max_pre_heading_share": 0.03,
+      "queries_on_misaligned": 0
+    }
+  ],
+  "answer_twins": [
+    {
+      "domain": "education",
+      "train": 0.14,
+      "dev": 0.5,
+      "test": 0.606,
+      "test_twin_free": 169,
+      "dev_twin_free": 43
+    },
+    {
+      "domain": "finance",
+      "train": 0.11,
+      "dev": 0.517,
+      "test": 0.706,
+      "test_twin_free": 352,
+      "dev_twin_free": 86
+    },
+    {
+      "domain": "law",
+      "train": 0.134,
+      "dev": 0.533,
+      "test": 0.635,
+      "test_twin_free": 293,
+      "dev_twin_free": 68
+    },
+    {
+      "domain": "medicine",
+      "train": 0.125,
+      "dev": 0.535,
+      "test": 0.666,
+      "test_twin_free": 650,
+      "dev_twin_free": 155
+    },
+    {
+      "domain": "natural_sciences",
+      "train": 0.115,
+      "dev": 0.521,
+      "test": 0.675,
+      "test_twin_free": 183,
+      "dev_twin_free": 45
+    },
+    {
+      "domain": "social_sciences",
+      "train": 0.153,
+      "dev": 0.51,
+      "test": 0.584,
+      "test_twin_free": 384,
+      "dev_twin_free": 97
+    }
+  ]
+}

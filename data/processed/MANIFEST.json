@@ -1,12 +1,12 @@
 {
-  "created_at_utc": "2026-12-13T21:42:51+00:00",
+  "created_at_utc": "2026-12-13T21:58:09+00:00",
   "source": {
     "dataset": "meghanadh/SearchTome",
     "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
     "raw_manifest_sha256": "8a523e124788a235e84ab92673b195f1e2e0729f3701a620c12256e89c9be609"
   },
   "code": {
-    "commit": "b3dffdc4ecae8257694f3ae8b0991e097928dd37",
+    "commit": "17b1bf99ac3d0963f721b96f6425747e7c9962f9",
     "dirty": false
   },
   "processing_config": {
@@ -15,6 +15,7 @@
     "min_section_words": 50,
     "near_dup_threshold": 0.85,
     "confusable_heading_ratio": 0.9,
+    "misaligned_boundary_share": 0.2,
     "generic_headings": [
       "introduction",
       "summary",
@@ -25,16 +26,27 @@
     ],
     "exclude_test_near_dups_from_training": true
   },
+  "steps": [
+    "load: read each domain's corpus/train/dev/test JSONL at the pinned revision; validate fields, unique titles, split-local query IDs and exact gold-title matches (searchtome.load_searchtome_domain)",
+    "toc: parse heading numbers; section_id=<domain>/<number>; create inferred ancestors with title=None; flag gaps, order, prefix/confusable/generic headings (toc.build_toc)",
+    "normalize: NFKC, typographic quotes/dashes to ASCII, unify newlines, collapse spaces and blank lines; raw text kept in content/query_raw (text.normalize_text)",
+    "boundaries: locate each section's own heading in its text; pre_heading_share and boundary_misaligned",
+    "coverage: queries per section and split",
+    "near-duplicates: TF-IDF word 1-2 gram cosine >= near_dup_threshold or identical match_key, within domain (leakage.find_duplicate_pairs); flags and use_for_development (leakage.annotate_queries)",
+    "answer twins: group identical normalized answers within domain; twin and twin-free flags (leakage.add_answer_groups)",
+    "validate: IDs, gold references, paths, counts vs config, duplicate content; any error stops the build (processed.validate)",
+    "write: parquet tables, reports, and this manifest with SHA-256 of every output"
+  ],
   "files": [
     {
       "path": "documents.parquet",
       "rows": 413,
-      "sha256": "534b8a10f60f2a01a9cf80b94c797d8cc762e98483952b0a6ed08d19116ec09c"
+      "sha256": "2f083ccc629b4d6a5fb30c6168aa91bc648851fb8505edcbbb1c6828772ebfa8"
     },
     {
       "path": "queries.parquet",
       "rows": 11466,
-      "sha256": "7e93fbfd01bbcbd448435d498ad77ae3188ad1c0a7fae50aba02056f8b79324e"
+      "sha256": "8dc42118dc8a79c993c392305d641dac6423a3b1266a03db68507661220a4c19"
     },
     {
       "path": "toc.parquet",
