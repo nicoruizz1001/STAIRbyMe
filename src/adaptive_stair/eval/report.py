@@ -50,6 +50,8 @@ def summary_table(summaries: dict[str, dict]) -> pd.DataFrame:
         row.update({f"macro {m}": s["macro"][m] for m in HEADLINE})
         row["micro recall@1"] = s["micro"]["recall@1"]
         row["invalid rate@1"] = s["macro"]["invalid_rate@1"]
+        row["strict invalid rate@1"] = (s.get("validity") or {}).get("strict_invalid_rate@1", {}).get("macro",
+                                                                                                    row["invalid rate@1"])
         row["latency median ms"] = s["latency_ms"]["median"]
         row["latency p95 ms"] = s["latency_ms"]["p95"]
         row["index build s"] = run["index"]["build_seconds"]
@@ -128,10 +130,22 @@ def write_phase3_report(out_dir: Path) -> None:
     plt.close()
 
 
+def load_seed_summaries(eval_dir: Path) -> dict[str, dict]:
+    """``<eval_dir>/<model>/seed<N>/summary.json``. Seed 42 (the protocol seed) keeps the plain model name; other
+    seeds are listed as ``<model> seed<N>``."""
+    out = {}
+    for path in sorted(Path(eval_dir).glob("*/seed*/summary.json")):
+        model, seed = path.parent.parent.name, path.parent.name
+        out[model if seed == "seed42" else f"{model} {seed}"] = json.loads(path.read_text())
+    return out
+
+
 def write_comparison(results_dir: Path) -> None:
     """Dev comparison of every evaluated model (Phase 3 baselines + Phase 4 generative), dev_selection only."""
     results_dir = Path(results_dir)
-    summaries = load_summaries(results_dir / "phase3", results_dir / "phase4" / "eval")
+    summaries = {**load_summaries(results_dir / "phase3"), **load_seed_summaries(results_dir / "phase4" / "eval")}
+    order = {m: i for i, m in enumerate(MODEL_ORDER)}
+    summaries = dict(sorted(summaries.items(), key=lambda kv: (order.get(kv[0].split(" ")[0], 99), kv[0])))
     if not summaries:
         return
     table, domains = summary_table(summaries), per_domain_table(summaries)

@@ -84,6 +84,9 @@ class GenerativeRetriever(Retriever):
             "longest_identifier_tokens": max((t.max_length for t in self.tries.values()), default=None),
         }
 
+    def reset_diagnostics(self) -> None:
+        self.match_counts = Counter()
+
     def retrieve(self, query: str, domain: str, k: int = 10) -> Ranking:
         trie = self.tries.get(domain)
         beams = self.num_beams

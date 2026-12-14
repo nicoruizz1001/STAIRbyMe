@@ -66,6 +66,9 @@ class Retriever(ABC):
         """Hyper-parameters that define this configuration (logged with every run)."""
         return {}
 
+    def reset_diagnostics(self) -> None:
+        """Clear counters collected during ``retrieve`` (the runner calls this after the untimed warm-up)."""
+
 
 def rank_by_score(ids: list[str] | np.ndarray, scores: np.ndarray, k: int) -> Ranking:
     """Top ``k`` IDs by descending score; ties broken by ascending canonical ID (protocol §3)."""

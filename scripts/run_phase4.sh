@@ -23,8 +23,9 @@ step() {  # step <name> <done-marker-file> <command...>
 step m5_zero_shot results/phase3/zero_shot_llm/summary.json $PY scripts/run_baselines.py --models zero_shot_llm
 for m in m8_stair m7_flat m6_dsi; do
   step "train_$m" "results/phase4/$m/seed42/training_summary.json" $PY scripts/train_generative.py --model "$m" --resume
-  step "eval_$m" "results/phase4/eval/$m/summary.json" $PY scripts/eval_generative.py --model "$m"
-  step "eval_${m}_unconstrained" "results/phase4/eval/${m}_unconstrained/summary.json" \
+  step "eval_$m" "results/phase4/eval/$m/seed42/summary.json" $PY scripts/eval_generative.py --model "$m"
+  step "eval_${m}_unconstrained" "results/phase4/eval/${m}_unconstrained/seed42/summary.json" \
        $PY scripts/eval_generative.py --model "$m" --unconstrained
 done
+step dev_overlap_sensitivity "" $PY scripts/dev_overlap_sensitivity.py
 echo "$(date -Is) ALL DONE" >> "$LOG"

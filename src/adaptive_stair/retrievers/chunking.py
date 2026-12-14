@@ -2,7 +2,9 @@
 
 Two chunkers:
 
-* :func:`word_windows` for BM25: fixed windows of whitespace words with a stride.
+* :func:`word_windows` for BM25: fixed windows of whitespace words with a stride. The last window is moved back
+  to full length, so it can repeat words of the previous one (harmless for retrieval, where chunks overlap anyway).
+* :func:`word_partitions` for training passages: non-overlapping, every word exactly once.
 * :func:`token_windows` for dense encoders: windows measured in the encoder's own word-piece tokens, cut at
   character offsets, so no window is longer than the encoder's maximum input and nothing is silently truncated.
 
@@ -40,6 +42,18 @@ def word_windows(text: str, size: int, stride: int) -> list[str]:
     if not words:
         return []
     return [" ".join(words[s:s + size]) for s in _starts(len(words), size, stride)]
+
+
+def word_partitions(text: str, size: int) -> list[str]:
+    """Consecutive, non-overlapping windows of ``size`` words; the last one may be shorter.
+
+    Unlike :func:`word_windows`, the last window is not moved back to full length, so every word appears in exactly
+    one window (used for corpus-ingestion training passages, where repeated words would get extra exposure).
+    """
+    if size <= 0:
+        raise ValueError("size must be positive")
+    words = text.split()
+    return [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
 
 
 def token_windows(text: str, tokenizer, size: int, stride: int) -> list[str]:

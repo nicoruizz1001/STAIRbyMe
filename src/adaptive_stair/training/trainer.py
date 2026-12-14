@@ -8,7 +8,9 @@
   final inference. The best epoch by macro Recall@1 (ties: macro MRR@10) is kept; training stops after ``patience``
   epochs without improvement or at ``max_epochs``.
 * Checkpoints: ``best_adapter/`` and ``last/`` (adapter, optimizer, scheduler and RNG state) under the run directory,
-  so an interrupted run resumes from the last finished epoch with ``resume=True``.
+  so an interrupted run resumes from the last finished epoch with ``resume=True``. Each is written to a ``.tmp``
+  directory and swapped in whole, so an interruption never leaves a mix of two epochs. On resume, the step log rows
+  of the interrupted epoch are dropped.
 * Curves: ``train_log.csv`` (per step) and ``epochs.csv`` (per epoch) in the results directory, mirrored to MLflow.
 """
 
@@ -31,7 +33,7 @@ from ..llm.prompts import PromptBuilder
 from ..llm.targets import build_scheme
 from ..llm.toc_text import build_domain_tocs
 from ..retrievers.generative import GenerativeRetriever
-from .sft import build_examples, pack, pack_batches, packed_loss
+from .sft import build_examples, pack, pack_batches, packed_loss, passages_before_heading
 
 
 @dataclass
@@ -69,6 +71,44 @@ def build_model(backbone: str, lora_cfg: dict, dtype: str, gradient_checkpointin
     return model, tokenizer
 
 
+def _replace_dir(tmp: Path, final: Path) -> None:
+    """Swap a fully written ``tmp`` directory into place. An interruption leaves either the old or the new
+    directory complete (plus a stray ``.old``/``.tmp`` that the next save removes), never a mix of both."""
+    import shutil
+
+    old = final.with_name(final.name + ".old")
+    if old.exists():
+        shutil.rmtree(old)
+    if final.exists():
+        final.rename(old)
+    tmp.rename(final)
+    if old.exists():
+        shutil.rmtree(old)
+
+
+def _fresh_tmp(final: Path) -> Path:
+    import shutil
+
+    tmp = final.with_name(final.name + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True)
+    return tmp
+
+
+def _recover_dir(final: Path) -> None:
+    """After a crash between the two renames of :func:`_replace_dir`, only ``.old`` holds the last complete copy."""
+    old = final.with_name(final.name + ".old")
+    if not final.exists() and old.exists():
+        old.rename(final)
+
+
+def trim_step_log(step_log: Path, last_finished_epoch: int) -> None:
+    """Drop step rows of epochs after the last finished one (an interrupted epoch is re-run from its start)."""
+    done = pd.read_csv(step_log)
+    done[done["epoch"] <= last_finished_epoch].to_csv(step_log, index=False)
+
+
 def _lr_lambda(total_steps: int, warmup_steps: int):
     def f(step: int) -> float:
         if step < warmup_steps:
@@ -93,13 +133,18 @@ def _set_rng_state(state: dict[str, Any]) -> None:
 
 def dev_evaluate(model, tokenizer, model_cfg: dict, eval_cfg: dict, documents, toc, queries, backbone: str,
                  seed: int):
-    retriever = GenerativeRetriever(name="dev_eval", backbone=backbone, prompt_style=model_cfg["prompt_style"],
-                                    target_scheme=model_cfg["target_scheme"], constrained=eval_cfg["constrained"],
-                                    num_beams=eval_cfg["num_beams"], max_new_tokens=eval_cfg["max_new_tokens"],
-                                    toc=toc, scheme_seed=seed, model=model, tokenizer=tokenizer).fit(documents)
+    """Score the current adapter on the dev queries with the final decoding setup.
+
+    ``model.eval()`` must come before ``fit``: fitting encodes each domain's prompt prefix into a KV cache, and in
+    training mode LoRA dropout would make that cache (and every dev score built on it) random.
+    """
     model.eval()
     model.config.use_cache = True
     try:
+        retriever = GenerativeRetriever(name="dev_eval", backbone=backbone, prompt_style=model_cfg["prompt_style"],
+                                        target_scheme=model_cfg["target_scheme"], constrained=eval_cfg["constrained"],
+                                        num_beams=eval_cfg["num_beams"], max_new_tokens=eval_cfg["max_new_tokens"],
+                                        toc=toc, scheme_seed=seed, model=model, tokenizer=tokenizer).fit(documents)
         return evaluate(retriever, queries, documents, depth=eval_cfg["depth"], warmup=0)
     finally:
         model.config.use_cache = False
@@ -118,6 +163,8 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
     paths.results_dir.mkdir(parents=True, exist_ok=True)
 
     resume_state = None
+    _recover_dir(paths.last)
+    _recover_dir(paths.best)
     if resume and (paths.last / "trainer_state.json").exists():
         resume_state = json.loads((paths.last / "trainer_state.json").read_text())
         log(f"resuming {name} after epoch {resume_state['epoch']}")
@@ -145,7 +192,9 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
             "steps_per_epoch": steps_per_epoch, "max_epochs": max_epochs, "prefix_tokens_by_domain": prefix_tokens,
             "trainable_parameters": int(sum(p.numel() for p in trainable)),
             "total_parameters": int(sum(p.numel() for p in model.parameters())),
-            "max_identifier_tokens": max(len(e.target_ids) for e in examples)}
+            "max_identifier_tokens": max(len(e.target_ids) for e in examples),
+            "passages_before_own_heading": passages_before_heading(documents, train_cfg["passage_words"])
+            if train_cfg["include_passages"] else {}}
     log(json.dumps(info))
 
     history, best, start_epoch, bad_epochs = [], None, 1, 0
@@ -158,6 +207,8 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
 
     step_log = paths.results_dir / "train_log.csv"
     new_log = not (resume_state and step_log.exists())
+    if not new_log:
+        trim_step_log(step_log, resume_state["epoch"])
     with open(step_log, "w" if new_log else "a", newline="") as fh:
         writer = csv.writer(fh)
         if new_log:
@@ -211,18 +262,22 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
             key = (record["dev_macro_recall@1"], record["dev_macro_mrr@10"])
             if best is None or key > (best["dev_macro_recall@1"], best["dev_macro_mrr@10"]):
                 best, bad_epochs = record, 0
-                model.save_pretrained(str(paths.best))
+                tmp = _fresh_tmp(paths.best)
+                model.save_pretrained(str(tmp))
+                _replace_dir(tmp, paths.best)
                 save_predictions(predictions, per_query, paths.results_dir / "dev_predictions_best_epoch.parquet")
                 (paths.results_dir / "dev_summary_best_epoch.json").write_text(json.dumps(summary, indent=2, default=str))
             else:
                 bad_epochs += 1
-            paths.last.mkdir(parents=True, exist_ok=True)
-            model.save_pretrained(str(paths.last / "adapter"))
-            torch.save(optimizer.state_dict(), paths.last / "optimizer.pt")
-            torch.save(scheduler.state_dict(), paths.last / "scheduler.pt")
-            torch.save(_rng_state(), paths.last / "rng.pt")
-            (paths.last / "trainer_state.json").write_text(json.dumps(
+            # adapter, optimizer, scheduler, RNG and trainer state are written together and swapped in at once
+            tmp = _fresh_tmp(paths.last)
+            model.save_pretrained(str(tmp / "adapter"))
+            torch.save(optimizer.state_dict(), tmp / "optimizer.pt")
+            torch.save(scheduler.state_dict(), tmp / "scheduler.pt")
+            torch.save(_rng_state(), tmp / "rng.pt")
+            (tmp / "trainer_state.json").write_text(json.dumps(
                 {"epoch": epoch, "best": best, "bad_epochs": bad_epochs, "history": history}, indent=2))
+            _replace_dir(tmp, paths.last)
             pd.DataFrame(history).to_csv(paths.results_dir / "epochs.csv", index=False)
 
     result = {**info, "best_epoch": best["epoch"], "best": best, "epochs_run": len(history),

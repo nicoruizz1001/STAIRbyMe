@@ -4,8 +4,14 @@
 
 * ``question``: a SearchTome training question (``train_eligible`` only; dev and test questions are never used).
 * ``passage``: a window of a section's own text (corpus ingestion, the DSI "indexing" task and the paper's
-  corpus-knowledge ingestion). Windows are ``passage_words`` whitespace words without overlap, so every word of the
-  corpus appears in exactly one passage. The corpus is the retrieval index, not held-out data.
+  corpus-knowledge ingestion). Windows are consecutive runs of ``passage_words`` whitespace words
+  (:func:`word_partitions`); the last window of a section is shorter, so every word of the corpus appears in exactly
+  one passage (tested). The corpus is the retrieval index, not held-out data.
+
+  In finance and law some rows start with the tail of the previous section (``boundary_misaligned``, protocol §7).
+  Passages that end before the row's own heading therefore teach text of the previous section under this section's
+  identifier. The published rows are kept as they are; :func:`passages_before_heading` counts these passages for the
+  training log, and the boundary sensitivity breakdown reports the association.
 
 **Label masking.** Only the identifier tokens and the end-of-turn token carry loss; the prompt never does.
 
@@ -27,7 +33,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..retrievers.chunking import word_windows
+from ..retrievers.chunking import word_partitions
 
 IGNORE = -100
 
@@ -54,11 +60,27 @@ def build_examples(builder, queries: pd.DataFrame, documents: pd.DataFrame | Non
                                 tuple(builder.target_ids(row.gold_section_id))))
     if documents is not None:
         for row in documents.itertuples(index=False):
-            for i, passage in enumerate(word_windows(row.text, passage_words, passage_words)):
+            for i, passage in enumerate(word_partitions(row.text, passage_words)):
                 examples.append(Example(f"{row.section_id}#p{i}", row.domain, "passage", row.section_id,
                                         tuple(builder.suffix_ids(row.domain, passage, "passage")),
                                         tuple(builder.target_ids(row.section_id))))
     return examples
+
+
+def passages_before_heading(documents: pd.DataFrame, passage_words: int) -> dict[str, int]:
+    """Per domain, the number of passages whose text ends before their section's own heading."""
+    counts: dict[str, int] = {}
+    for row in documents.itertuples(index=False):
+        share = row.pre_heading_share
+        if share is None or pd.isna(share) or share <= 0:
+            continue
+        heading_char = share * len(row.text)
+        end = 0
+        for passage in word_partitions(row.text, passage_words):
+            end += len(passage) + 1
+            if end - 1 <= heading_char:
+                counts[row.domain] = counts.get(row.domain, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def pack_batches(examples: list[Example], per_batch: int, seed: int) -> list[list[Example]]:

@@ -275,7 +275,8 @@ def load_selection(processed_dir: Path, name: str, *, allow_test: bool = False) 
         raise ValueError(f"unknown selection {name!r}; choose from {sorted(QUERY_SELECTIONS)}")
     if QUERY_SELECTIONS[name].split == "test" and not allow_test:
         raise PermissionError("The test split is held out for final evaluation; pass allow_test=True only there.")
-    queries = pd.read_parquet(Path(processed_dir) / QUERIES_FILE)
+    # read only the selection's split, so held-out rows are never loaded into a development process
+    queries = pd.read_parquet(Path(processed_dir) / QUERIES_FILE, filters=[("split", "==", QUERY_SELECTIONS[name].split)])
     return queries[selection_mask(queries, name)].reset_index(drop=True)
 
 
@@ -296,7 +297,7 @@ def load_queries(processed_dir: Path, splits: Iterable[str] = DEV_SPLITS, *, all
         raise ValueError(f"unknown splits {sorted(unknown)}")
     if "test" in splits and not allow_test:
         raise PermissionError("The test split is held out for final evaluation; pass allow_test=True only there.")
-    queries = pd.read_parquet(Path(processed_dir) / QUERIES_FILE)
+    queries = pd.read_parquet(Path(processed_dir) / QUERIES_FILE, filters=[("split", "in", list(splits))])
     queries = queries[queries["split"].isin(splits)]
     if development_only:
         queries = queries[(queries["split"] == "test") | queries["use_for_development"]]

@@ -18,6 +18,7 @@ Conventions (protocol §3):
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Collection, Iterable, Sequence
 
@@ -145,6 +146,41 @@ def summarize(per_query: pd.DataFrame, latencies_ms: Sequence[float] | None = No
         summary["latency_ms"] = {"median": float(np.median(lat)), "p95": float(np.percentile(lat, 95)),
                                  "mean": float(lat.mean()), "n": int(lat.size)}
     return summary
+
+
+STRICT_MATCHES = ("title", "exact")
+
+
+def validity_summary(predictions: pd.DataFrame) -> dict | None:
+    """Strict vs lenient validity of the top output, for generative models whose ``extra`` holds a ``match`` label
+    per beam (``title``/``exact``: the output is exactly an identifier; ``number``: M5/M8's parser accepted a correct
+    leaf number with a different title; ``invalid``: no section).
+
+    ``strict_invalid_rate@1`` counts ``number`` matches as invalid, so it uses the same acceptance rule as the exact
+    parsers of M6/M7. ``invalid_rate@1`` in :func:`summarize` is the lenient (number-tolerant) rate. Macro = mean of
+    domain rates. Returns ``None`` when no prediction carries match labels.
+    """
+    if "extra" not in predictions:
+        return None
+    rows = []
+    for domain, extra in zip(predictions["domain"], predictions["extra"]):
+        if isinstance(extra, str):
+            extra = json.loads(extra)
+        if not extra or "match" not in extra:
+            continue
+        top = extra["match"][0] if extra["match"] else "invalid"
+        rows.append({"domain": domain, "strict_invalid": top not in STRICT_MATCHES, "number_match": top == "number",
+                     "lenient_invalid": top == "invalid"})
+    if not rows:
+        return None
+    frame = pd.DataFrame(rows)
+    by_domain = frame.groupby("domain").mean()
+    out = {}
+    for column, name in (("strict_invalid", "strict_invalid_rate@1"), ("lenient_invalid", "lenient_invalid_rate@1"),
+                         ("number_match", "number_match_rate@1")):
+        out[name] = {"micro": float(frame[column].mean()), "macro": float(by_domain[column].mean()),
+                     "per_domain": {d: float(v) for d, v in by_domain[column].items()}}
+    return out
 
 
 def candidate_recall(predictions: pd.DataFrame, depth: int) -> float:

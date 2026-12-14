@@ -1,7 +1,7 @@
 """Evaluate a fine-tuned generative retriever on dev_selection with the shared runner (roadmap 4.7, 4.9, 4.14, 4.15).
 
 Loads the best adapter of a training run and writes, in the same format as the Phase 3 baselines:
-    results/phase4/eval/<model>[_unconstrained]/dev_predictions.parquet, summary.json
+    results/phase4/eval/<model>[_unconstrained]/seed<seed>/dev_predictions.parquet, summary.json
 Then rebuilds the combined dev comparison table results/dev_comparison.{csv,md} over Phase 3 and Phase 4.
 
 Constrained decoding is the default. ``--unconstrained`` evaluates the same checkpoint without the trie, which
@@ -57,10 +57,11 @@ def main() -> None:
     summary["run"]["output_match_counts"] = dict(retriever.match_counts)
     summary["selection"] = eval_cfg["selection"]
     summary["adapter"] = adapter
-    out = REPO_ROOT / cfg["results_dir"] / "eval" / key
+    summary["seed"] = seed
+    out = REPO_ROOT / cfg["results_dir"] / "eval" / key / f"seed{seed}"     # one directory per seed: never overwritten
     save_predictions(predictions, per_query, out / "dev_predictions.parquet")
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
-    with start_run({**base, "phase4_eval": {"model": key, **retriever.params()}}, run_name=f"phase4-eval-{key}",
+    with start_run({**base, "phase4_eval": {"model": key, **retriever.params()}}, run_name=f"phase4-eval-{key}-seed{seed}",
                    tags={"phase": "4", "model": key}):
         import mlflow
         mlflow.log_metrics({f"macro_{k.replace('@', '_at_')}": v for k, v in summary["macro"].items()

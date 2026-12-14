@@ -210,3 +210,130 @@ def test_prefix_cache_gives_the_same_beams(tokenizer, constrained):
     assert [b.score for b in cached] == pytest.approx([b.score for b in plain], abs=1e-3)
     with pytest.raises(ValueError):
         beam_generate(model, tokenizer, [1, 2, 3], cached_prefix=cache, **kwargs)
+
+
+# ------------------------------------------------------------------ fixes from the 2026-12-14 review
+
+def test_word_partitions_use_every_word_exactly_once():
+    from adaptive_stair.retrievers.chunking import word_partitions
+    text = " ".join(f"w{i}" for i in range(385))
+    parts = word_partitions(text, 128)
+    assert [len(p.split()) for p in parts] == [128, 128, 128, 1]      # last one shorter, not moved back
+    assert " ".join(parts).split() == text.split()
+    assert word_partitions("", 128) == []
+
+
+def test_passages_do_not_overlap_and_cover_each_section():
+    class _B:
+        def suffix_ids(self, domain, text, kind): return [len(text)]
+        def target_ids(self, s): return [2, EOS]
+    docs = pd.DataFrame({"section_id": ["soil/1.1"], "domain": ["soil"],
+                         "text": [" ".join(f"w{i}" for i in range(300))]})
+    empty = pd.DataFrame(columns=["query_uid", "domain", "split", "query", "gold_section_id"])
+    examples = build_examples(_B(), empty, docs, passage_words=128)
+    assert [e.kind for e in examples] == ["passage"] * 3
+    from adaptive_stair.retrievers.chunking import word_partitions
+    assert sum(len(p.split()) for p in word_partitions(docs.text[0], 128)) == 300
+
+
+def test_passages_before_heading_counts_previous_section_tails():
+    from adaptive_stair.training.sft import passages_before_heading
+    tail = " ".join(["tail"] * 10)               # 10 words of the previous section, then this section's heading
+    text = f"{tail} 1.2 Heading " + " ".join(["body"] * 20)
+    docs = pd.DataFrame({"section_id": ["law/1.2", "law/1.3"], "domain": ["law", "law"], "text": [text, "x y z"],
+                         "pre_heading_share": [len(tail) / len(text), 0.0]})
+    assert passages_before_heading(docs, 5) == {"law": 2}     # two 5-word passages lie entirely in the tail
+
+
+def test_replace_dir_swaps_whole_checkpoints_and_recovers(tmp_path):
+    from adaptive_stair.training.trainer import _fresh_tmp, _recover_dir, _replace_dir
+    final = tmp_path / "last"
+    for epoch in (1, 2):
+        tmp = _fresh_tmp(final)
+        (tmp / "adapter").write_text(f"a{epoch}")
+        (tmp / "optimizer.pt").write_text(f"o{epoch}")
+        _replace_dir(tmp, final)
+        assert {p.name: p.read_text() for p in final.iterdir()} == {"adapter": f"a{epoch}", "optimizer.pt": f"o{epoch}"}
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["last"]
+    final.rename(tmp_path / "last.old")           # crash between the two renames
+    _recover_dir(final)
+    assert (final / "adapter").read_text() == "a2"
+
+
+def test_trim_step_log_drops_the_interrupted_epoch(tmp_path):
+    from adaptive_stair.training.trainer import trim_step_log
+    log = tmp_path / "train_log.csv"
+    pd.DataFrame({"epoch": [1, 1, 2, 2, 3], "step": [1, 2, 1, 2, 1]}).to_csv(log, index=False)
+    trim_step_log(log, last_finished_epoch=2)
+    assert pd.read_csv(log)["epoch"].tolist() == [1, 1, 2, 2]
+
+
+def test_dev_evaluate_puts_the_model_in_eval_mode_before_caching(monkeypatch):
+    import adaptive_stair.training.trainer as trainer
+
+    class _Model:
+        training = True
+        config = type("C", (), {"use_cache": False})()
+        def eval(self): self.training = False
+
+    seen = {}
+
+    class _Retriever:
+        def __init__(self, model, **kwargs): self.model = model
+        def fit(self, documents):
+            seen["training_during_fit"] = self.model.training
+            seen["use_cache_during_fit"] = self.model.config.use_cache
+            return self
+
+    monkeypatch.setattr(trainer, "GenerativeRetriever", _Retriever)
+    monkeypatch.setattr(trainer, "evaluate", lambda *a, **k: "scored")
+    model = _Model()
+    cfg = {"prompt_style": "toc_hierarchical", "target_scheme": "title"}
+    ecfg = {"constrained": True, "num_beams": 2, "max_new_tokens": 8, "depth": 10}
+    assert trainer.dev_evaluate(model, None, cfg, ecfg, None, None, None, "b", 42) == "scored"
+    assert seen == {"training_during_fit": False, "use_cache_during_fit": True}
+    assert model.config.use_cache is False
+
+
+def test_runner_ignores_warmup_in_diagnostics():
+    from adaptive_stair.eval.runner import run_retriever
+    from adaptive_stair.retrievers.base import Ranking, Retriever
+
+    class _Counting(Retriever):
+        name = "counting"
+        def _fit(self, documents): pass
+        def reset_diagnostics(self): self.calls = 0
+        def retrieve(self, query, domain, k=10):
+            self.calls = getattr(self, "calls", 0) + 1
+            return Ranking([f"{domain}/1"], [0.0], extra={"match": ["title"]})
+
+    docs = pd.DataFrame({"section_id": ["d/1"], "domain": ["d"], "title": ["t"], "text": ["x"]})
+    queries = pd.DataFrame({"query_uid": ["a", "b", "c"], "domain": "d", "query": ["q1", "q2", "q3"],
+                            "gold_section_id": "d/1"})
+    retriever = _Counting().fit(docs)
+    run_retriever(retriever, queries, warmup=2)
+    assert retriever.calls == 3
+
+
+def test_strict_validity_counts_number_matches_as_invalid():
+    from adaptive_stair.eval.metrics import validity_summary
+    preds = pd.DataFrame({"domain": ["a", "a", "b", "b"],
+                          "extra": [{"match": ["title", "invalid"]}, {"match": ["number"]},
+                                    '{"match": ["invalid"]}', {"match": ["exact"]}]})
+    v = validity_summary(preds)
+    assert v["strict_invalid_rate@1"]["micro"] == 0.5          # number + invalid
+    assert v["lenient_invalid_rate@1"]["micro"] == 0.25        # invalid only
+    assert v["number_match_rate@1"]["per_domain"] == {"a": 0.5, "b": 0.0}
+    assert v["strict_invalid_rate@1"]["macro"] == 0.5
+    assert validity_summary(pd.DataFrame({"domain": ["a"], "extra": [None]})) is None
+
+
+def test_seed_summaries_are_kept_apart(tmp_path):
+    import json as _json
+    from adaptive_stair.eval.report import load_seed_summaries
+    for model, seed in (("m8_stair", 42), ("m8_stair", 7)):
+        d = tmp_path / model / f"seed{seed}"
+        d.mkdir(parents=True)
+        (d / "summary.json").write_text(_json.dumps({"seed": seed}))
+    loaded = load_seed_summaries(tmp_path)
+    assert loaded == {"m8_stair": {"seed": 42}, "m8_stair seed7": {"seed": 7}}

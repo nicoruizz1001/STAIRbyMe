@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from ..retrievers.base import Retriever
-from .metrics import score_predictions, summarize
+from .metrics import score_predictions, summarize, validity_summary
 
 
 def _rss_mb() -> float | None:
@@ -61,6 +61,7 @@ def run_retriever(retriever: Retriever, queries: pd.DataFrame, depth: int = 10, 
     for domain, frame in queries.groupby("domain", sort=True):
         for query in frame["query"].head(warmup):
             retriever.retrieve(query, domain, depth)
+    retriever.reset_diagnostics()          # warm-up outputs must not enter the output counters
     rows = []
     iterator = queries.itertuples(index=False)
     if progress:
@@ -89,6 +90,9 @@ def evaluate(retriever: Retriever, queries: pd.DataFrame, documents: pd.DataFram
     predictions, info = run_retriever(retriever, queries, depth, warmup, progress)
     per_query = score_predictions(predictions, documents, ks, depth)
     summary = summarize(per_query, predictions["latency_ms"].to_numpy())
+    validity = validity_summary(predictions)
+    if validity:
+        summary["validity"] = validity
     summary["run"] = info
     return predictions, per_query, summary
 
