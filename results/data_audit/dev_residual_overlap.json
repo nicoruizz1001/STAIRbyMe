@@ -1,0 +1,72 @@
+{
+  "population": {
+    "train_eligible": 4350,
+    "dev_selection": 482
+  },
+  "thresholds": {
+    "0.85_any_gold": {
+      "n_dev_flagged": 1,
+      "share_of_dev_selection": 0.0021,
+      "by_domain": {
+        "finance": 1
+      },
+      "dev_query_uids": [
+        "finance/dev/101"
+      ]
+    },
+    "0.85_same_gold": {
+      "n_dev_flagged": 1,
+      "share_of_dev_selection": 0.0021,
+      "by_domain": {
+        "finance": 1
+      },
+      "dev_query_uids": [
+        "finance/dev/101"
+      ]
+    },
+    "0.80_any_gold": {
+      "n_dev_flagged": 9,
+      "share_of_dev_selection": 0.0187,
+      "by_domain": {
+        "education": 1,
+        "finance": 2,
+        "law": 2,
+        "medicine": 2,
+        "social_sciences": 2
+      },
+      "dev_query_uids": [
+        "education/dev/83",
+        "finance/dev/101",
+        "finance/dev/127",
+        "law/dev/126",
+        "law/dev/89",
+        "medicine/dev/205",
+        "medicine/dev/326",
+        "social_sciences/dev/109",
+        "social_sciences/dev/130"
+      ]
+    },
+    "0.80_same_gold": {
+      "n_dev_flagged": 9,
+      "share_of_dev_selection": 0.0187,
+      "by_domain": {
+        "education": 1,
+        "finance": 2,
+        "law": 2,
+        "medicine": 2,
+        "social_sciences": 2
+      },
+      "dev_query_uids": [
+        "education/dev/83",
+        "finance/dev/101",
+        "finance/dev/127",
+        "law/dev/126",
+        "law/dev/89",
+        "medicine/dev/205",
+        "medicine/dev/326",
+        "social_sciences/dev/109",
+        "social_sciences/dev/130"
+      ]
+    }
+  }
+}

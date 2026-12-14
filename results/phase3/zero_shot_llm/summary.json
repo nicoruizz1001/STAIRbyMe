@@ -189,12 +189,53 @@
     "depth": 10,
     "wall_seconds": 1253.9845000999921,
     "output_match_counts": {
-      "invalid": 1194,
-      "title": 2657,
-      "number": 1089
+      "invalid": 1161,
+      "title": 2591,
+      "number": 1068
     }
   },
   "selection": "dev_selection",
   "grid_point": {},
-  "n_grid_points": 1
+  "n_grid_points": 1,
+  "validity": {
+    "strict_invalid_rate@1": {
+      "micro": 0.35684647302904565,
+      "macro": 0.37365576676658163,
+      "per_domain": {
+        "education": 0.7674418604651163,
+        "finance": 0.47058823529411764,
+        "law": 0.19402985074626866,
+        "medicine": 0.32450331125827814,
+        "natural_sciences": 0.16279069767441862,
+        "social_sciences": 0.3225806451612903
+      }
+    },
+    "lenient_invalid_rate@1": {
+      "micro": 0.13692946058091288,
+      "macro": 0.15968760460178827,
+      "per_domain": {
+        "education": 0.32558139534883723,
+        "finance": 0.3176470588235294,
+        "law": 0.029850746268656716,
+        "medicine": 0.039735099337748346,
+        "natural_sciences": 0.11627906976744186,
+        "social_sciences": 0.12903225806451613
+      }
+    },
+    "number_match_rate@1": {
+      "micro": 0.21991701244813278,
+      "macro": 0.21396816216479334,
+      "per_domain": {
+        "education": 0.4418604651162791,
+        "finance": 0.15294117647058825,
+        "law": 0.16417910447761194,
+        "medicine": 0.2847682119205298,
+        "natural_sciences": 0.046511627906976744,
+        "social_sciences": 0.1935483870967742
+      }
+    }
+  },
+  "notes": [
+    "diagnostics recomputed from saved predictions (scripts/refresh_generative_diagnostics.py); previous output_match_counts {'invalid': 1194, 'title': 2657, 'number': 1089} included warm-up beams"
+  ]
 }
