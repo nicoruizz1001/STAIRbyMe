@@ -1,0 +1,59 @@
+{
+  "backbone": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model": "m6_dsi",
+  "domain": "natural_sciences",
+  "n_questions": 48,
+  "n_distinct_sections": 34,
+  "optimizer_steps": 180,
+  "lr": 0.0005,
+  "loss_first": 4.356584548950195,
+  "loss_last": 6.904136171215214e-05,
+  "loss_ratio": 1.5847589077271326e-05,
+  "prefix_tokens": 48,
+  "train_tokens": 80640,
+  "train_seconds": 64.61321750000934,
+  "tokens_per_second": 1248.041857689386,
+  "seconds_per_step": 0.35896231944449636,
+  "cuda_peak_mb": 1250.9365234375,
+  "decoding": {
+    "constrained": {
+      "train_recall@1": 1.0,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "natural_sciences/8.4",
+          "top_output": "438"
+        },
+        {
+          "gold_section_id": "natural_sciences/1.7",
+          "top_output": "555"
+        },
+        {
+          "gold_section_id": "natural_sciences/2.5",
+          "top_output": "638"
+        }
+      ],
+      "misses": []
+    },
+    "unconstrained": {
+      "train_recall@1": 1.0,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "natural_sciences/8.4",
+          "top_output": "438"
+        },
+        {
+          "gold_section_id": "natural_sciences/1.7",
+          "top_output": "555"
+        },
+        {
+          "gold_section_id": "natural_sciences/2.5",
+          "top_output": "638"
+        }
+      ],
+      "misses": []
+    }
+  },
+  "passed": true
+}

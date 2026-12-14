@@ -1,0 +1,46 @@
+# Phase 4 generative retrievers (scripts/train_generative.py, scripts/eval_generative.py).
+# M6, M7 and M8 share the backbone, LoRA setup, optimiser, examples, batch composition, epoch cap and early
+# stopping. They differ only in prompt_style and target_scheme (configs below), as RQ1 requires.
+backbone: Qwen/Qwen2.5-1.5B-Instruct
+debug_backbone: Qwen/Qwen2.5-0.5B-Instruct
+output_dir: experiments/phase4          # adapters and training state (weights are git-ignored)
+results_dir: results/phase4             # curves, dev predictions and summaries (tracked)
+
+lora:
+  r: 16                       # paper: r=16, alpha=32
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+train:
+  selection: train_eligible
+  include_passages: true      # corpus ingestion (section text windows -> identifier); ablated in Phase 5.4
+  passage_words: 128
+  suffixes_per_batch: 16      # examples packed after one shared domain prefix = one optimizer step
+  lr: 2.0e-4
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  max_grad_norm: 1.0
+  max_epochs: 10              # protocol §6: <= 10 epochs, early stopping patience 2 on dev macro R@1
+  patience: 2
+  dtype: bfloat16
+  gradient_checkpointing: true
+
+eval:
+  selection: dev_selection
+  num_beams: 10
+  constrained: true
+  max_new_tokens: 48
+  depth: 10
+  warmup: 2
+
+models:
+  m6_dsi:
+    prompt_style: no_toc
+    target_scheme: dsi
+  m7_flat:
+    prompt_style: toc_flat
+    target_scheme: heading
+  m8_stair:
+    prompt_style: toc_hierarchical
+    target_scheme: title

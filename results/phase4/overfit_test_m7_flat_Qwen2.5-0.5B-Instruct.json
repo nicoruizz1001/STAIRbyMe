@@ -1,0 +1,59 @@
+{
+  "backbone": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model": "m7_flat",
+  "domain": "natural_sciences",
+  "n_questions": 48,
+  "n_distinct_sections": 34,
+  "optimizer_steps": 180,
+  "lr": 0.0005,
+  "loss_first": 1.059078574180603,
+  "loss_last": 6.315569407888688e-05,
+  "loss_ratio": 5.9632680349283544e-05,
+  "prefix_tokens": 209,
+  "train_tokens": 110640,
+  "train_seconds": 73.48228599998401,
+  "tokens_per_second": 1505.6689989206932,
+  "seconds_per_step": 0.4082349222221334,
+  "cuda_peak_mb": 1287.65869140625,
+  "decoding": {
+    "constrained": {
+      "train_recall@1": 1.0,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "natural_sciences/8.4",
+          "top_output": "Soil input recommendations"
+        },
+        {
+          "gold_section_id": "natural_sciences/1.7",
+          "top_output": "Soil Orders"
+        },
+        {
+          "gold_section_id": "natural_sciences/2.5",
+          "top_output": "Soil maps around the world"
+        }
+      ],
+      "misses": []
+    },
+    "unconstrained": {
+      "train_recall@1": 1.0,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "natural_sciences/8.4",
+          "top_output": "Soil input recommendations"
+        },
+        {
+          "gold_section_id": "natural_sciences/1.7",
+          "top_output": "Soil Orders"
+        },
+        {
+          "gold_section_id": "natural_sciences/2.5",
+          "top_output": "Soil maps around the world"
+        }
+      ],
+      "misses": []
+    }
+  },
+  "passed": true
+}

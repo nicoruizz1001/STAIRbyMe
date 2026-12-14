@@ -1,0 +1,89 @@
+{
+  "backbone": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model": "m8_stair",
+  "domain": "medicine",
+  "n_questions": 64,
+  "n_distinct_sections": 64,
+  "optimizer_steps": 60,
+  "lr": 0.0003,
+  "loss_first": 0.973608136177063,
+  "loss_last": 0.0065797113929875195,
+  "loss_ratio": 0.006758069441390653,
+  "prefix_tokens": 1857,
+  "train_tokens": 142395,
+  "train_seconds": 120.2530953999958,
+  "tokens_per_second": 1184.1275230908109,
+  "seconds_per_step": 2.0042182566665967,
+  "cuda_peak_mb": 4009.73779296875,
+  "decoding": {
+    "constrained": {
+      "train_recall@1": 0.984375,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "medicine/5.12",
+          "top_output": "5.12 Skills Checklist: Tub Bath"
+        },
+        {
+          "gold_section_id": "medicine/6.6",
+          "top_output": "6.6 End-of-Life Care"
+        },
+        {
+          "gold_section_id": "medicine/1.3",
+          "top_output": "1.3 Communication Within the Health Care Team"
+        }
+      ],
+      "misses": [
+        {
+          "query_uid": "medicine/train/543",
+          "gold_section_id": "medicine/5.11",
+          "outputs": [
+            "5.10 Skills Checklist: Full Bed Bath",
+            "5.11 Skills Checklist: Shower",
+            "5.6 Types of Baths and Techniques"
+          ],
+          "scores": [
+            -0.0359,
+            -0.14,
+            -0.3929
+          ]
+        }
+      ]
+    },
+    "unconstrained": {
+      "train_recall@1": 0.984375,
+      "invalid_rate@1": 0.0,
+      "examples": [
+        {
+          "gold_section_id": "medicine/5.12",
+          "top_output": "5.12 Skills Checklist: Tub Bath"
+        },
+        {
+          "gold_section_id": "medicine/6.6",
+          "top_output": "6.6 End-of-Life Care"
+        },
+        {
+          "gold_section_id": "medicine/1.3",
+          "top_output": "1.3 Communication Within the Health Care Team"
+        }
+      ],
+      "misses": [
+        {
+          "query_uid": "medicine/train/543",
+          "gold_section_id": "medicine/5.11",
+          "outputs": [
+            "5.10 Skills Checklist: Full Bed Bath",
+            "5.11 Skills Checklist: Shower",
+            "5.6 Types of Baths and Techniques"
+          ],
+          "scores": [
+            -0.0359,
+            -0.14,
+            -0.3929
+          ]
+        }
+      ]
+    }
+  },
+  "passed": true
+}
