@@ -47,9 +47,15 @@ cap, early-stopping rule and decoding are identical across the three models (`co
 
 ### 3.2 Training (4.2–4.4, 4.7, 4.9, 4.14)
 
-- **Examples** (`training/sft.py`): 4,350 `train_eligible` questions and 2,904 corpus passages (128-word,
-  non-overlapping windows of each section, giving passage → identifier ingestion as in DSI and the paper's corpus
-  ingestion). Total 7,254 per epoch. Dev and test questions are never used. The trainer refuses any overlap with the
+- **Examples** (`training/sft.py`): 4,350 `train_eligible` questions and 2,904 corpus passages (consecutive
+  128-word windows of each section, the last one shorter, giving passage → identifier ingestion as in DSI and the
+  paper's corpus ingestion). Total 7,254 per epoch. Every corpus word appears in exactly one passage (345,998 words;
+  tested). The first M8 run used full-length last windows that repeated 25,545 words (7.4 %) at section ends. That
+  run was stopped and discarded (§5).
+- **Boundary passages:** 88 passages (finance 55, law 33) end before their row's own heading, so they teach the tail
+  of the previous section under this section's identifier (`boundary_misaligned` rows, protocol §7). The rows are
+  kept as published. The count is logged in `training_summary.json`, and the protocol §7 boundary sensitivity
+  breakdown covers these sections. Dev and test questions are never used. The trainer refuses any overlap with the
   dev query IDs.
 - **Label masking:** loss only on the identifier tokens and the end-of-turn token.
 - **Shared-prefix packing:** one optimizer step = 16 examples of one domain packed after their shared prompt prefix
@@ -59,9 +65,12 @@ cap, early-stopping rule and decoding are identical across the three models (`co
   epoch: M6 0.69M, M7 0.99M, M8 1.30M (unpacked M8 would be about 9.4M).
 - **Optimisation:** LoRA r = 16, α = 32, dropout 0.05 on q/k/v/o/gate/up/down projections; bf16 backbone; gradient
   checkpointing; AdamW lr 2e-4, 3 % warm-up then linear decay; clip 1.0; ≤ 10 epochs; early stopping with patience 2
-  on dev macro Recall@1 (ties: MRR@10), evaluated after every epoch with the final decoding setup.
+  on dev macro Recall@1 (ties: MRR@10), evaluated after every epoch with the final decoding setup. The model is
+  switched to eval mode **before** the prefix caches are built. Building them in training mode (first run) applied
+  LoRA dropout to the cached ToC and made dev scores, and so checkpoint selection, random.
 - **Checkpoints:** `experiments/phase4/<model>/seed42/best_adapter` and `last/` (adapter, optimizer, scheduler and RNG
-  state; `--resume` continues). Curves: `results/phase4/<model>/seed42/train_log.csv` and `epochs.csv`.
+  state; `--resume` continues). Each is written to a temporary directory and swapped in whole. On resume, the step-log
+  rows of the interrupted epoch are dropped. Curves: `results/phase4/<model>/seed42/train_log.csv` and `epochs.csv`.
 
 ### 3.3 Decoding (4.11–4.13)
 
@@ -77,6 +86,11 @@ cap, early-stopping rule and decoding are identical across the three models (`co
 - **Prefix KV cache:** the domain's prompt prefix is encoded once at `fit` and reused for every query. Outputs match
   uncached decoding (fp32 test); in bf16, near-tied beams of an untrained model can swap. Per-query latency therefore
   covers the question and decoding, not re-reading the ToC.
+- **Strict vs lenient validity:** the M5/M8 parser also accepts a correct leaf number with a misspelt title
+  (`number` match), while M6/M7 accept exact identifiers only. Summaries therefore report `strict_invalid_rate@1`
+  (number matches count as invalid, the same rule as M6/M7) next to the lenient `invalid_rate@1`. M5 on dev: strict
+  37.4 %, lenient 16.0 % (21.4 % of top outputs were number matches). Warm-up queries no longer enter the output
+  counters (M5's counts were recomputed from its saved predictions).
 - **Validity vs relevance:** constrained outputs are always valid sections. Whether they are the right section is
   measured by Recall@k. Every checkpoint is also evaluated **without** the trie (`--unconstrained`) to measure the
   invalid-ID rate on its own (input to H5, Phase 5.2).
@@ -98,7 +112,27 @@ takes about 18 min. Constrained dev evaluation takes about 1.6 s per medicine qu
 (10 epochs each) is about 4.7 h for M8, 3.8 h for M7 and 3 h for M6, with one seed. This is inside the protocol's
 2–4 GPU-h per adapter estimate except for M8 in the worst case.
 
-## 4. Deviations from the protocol and the paper (recorded in protocol §9)
+## 4. Residual train/dev overlap (sensitivity analysis, dev only)
+
+The pre-registered selections are unchanged. Refitting the Phase 2 near-duplicate detector on the eligible development
+population only (`train_eligible` + `dev_selection`) instead of all splits shifts the IDF weights. 1 dev query then
+crosses the 0.85 threshold against a training query (`finance/dev/101` vs `finance/train/252`, cosine 0.858, same
+gold), and 9 cross a stricter 0.80. `scripts/dev_overlap_sensitivity.py` re-scores every saved dev prediction without
+them (`results/dev_overlap_sensitivity.csv`). For the Phase 3 baselines, macro R@1 moves by at most 0.002. It is
+re-run after the Phase 4 evaluations.
+
+## 5. Review fixes (2026-12-14) and the discarded first M8 run
+
+An independent review of the running M8 training found the issues above: dropout in the dev-evaluation prefix cache,
+overlapping last passages, non-atomic checkpoints, duplicated step-log rows on resume, evaluation paths without the
+seed, warm-up beams in the output counters, the lenient-only validity metric, and query loading that read test rows
+into memory before filtering. All are fixed and covered by tests in `tests/test_generative.py`.
+
+The first M8 run (epoch 1: dev macro R@1 0.563) was stopped in epoch 2 and archived under
+`experiments/superseded/m8_run1_2026-12-14/` (not used). All of M8, M7 and M6 were then trained from scratch with the
+fixed code, so the three models share identical data and checkpoint selection.
+
+## 6. Deviations from the protocol and the paper (recorded in protocol §9)
 
 | Item | Planned | Done | Why |
 |---|---|---|---|
