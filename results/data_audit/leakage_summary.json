@@ -110,6 +110,41 @@
       "natural_sciences": 45,
       "social_sciences": 97
     },
+    "test_excluded_from_primary": {
+      "answer_twin_and_wording": {
+        "total": 21,
+        "education": 1,
+        "finance": 6,
+        "medicine": 14
+      },
+      "answer_twin_only": {
+        "total": 3903,
+        "education": 264,
+        "finance": 851,
+        "law": 521,
+        "medicine": 1316,
+        "natural_sciences": 391,
+        "social_sciences": 560
+      },
+      "wording_only": {
+        "total": 50,
+        "education": 3,
+        "finance": 5,
+        "law": 6,
+        "medicine": 16,
+        "natural_sciences": 5,
+        "social_sciences": 15
+      },
+      "union": {
+        "total": 3974,
+        "education": 268,
+        "finance": 862,
+        "law": 527,
+        "medicine": 1346,
+        "natural_sciences": 396,
+        "social_sciences": 575
+      }
+    },
     "groups_with_multiple_gold": 2
   }
 }

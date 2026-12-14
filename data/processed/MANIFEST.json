@@ -1,12 +1,12 @@
 {
-  "created_at_utc": "2026-12-13T21:58:09+00:00",
+  "created_at_utc": "2026-12-14T03:04:16+00:00",
   "source": {
     "dataset": "meghanadh/SearchTome",
     "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
     "raw_manifest_sha256": "8a523e124788a235e84ab92673b195f1e2e0729f3701a620c12256e89c9be609"
   },
   "code": {
-    "commit": "17b1bf99ac3d0963f721b96f6425747e7c9962f9",
+    "commit": "23a009251ad2feccdde9a26a431d4aef9b2c8b47",
     "dirty": false
   },
   "processing_config": {
@@ -35,8 +35,83 @@
     "near-duplicates: TF-IDF word 1-2 gram cosine >= near_dup_threshold or identical match_key, within domain (leakage.find_duplicate_pairs); flags and use_for_development (leakage.annotate_queries)",
     "answer twins: group identical normalized answers within domain; twin and twin-free flags (leakage.add_answer_groups)",
     "validate: IDs, gold references, paths, counts vs config, duplicate content; any error stops the build (processed.validate)",
+    "selections: the four named query selections of the evaluation policy (protocol section 4) with predicates, counts per domain and a SHA-256 fingerprint of each sorted query_uid set (processed.describe_selections)",
     "write: parquet tables, reports, and this manifest with SHA-256 of every output"
   ],
+  "evaluation_selections": {
+    "policy": "docs/experiment_protocol.md section 4 (decided 2026-12-13, before any Phase 3 tuning)",
+    "dataset_revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+    "fingerprint": "sha256 of the sorted query_uid values joined by '\\n', UTF-8, with a trailing newline",
+    "flag_definitions": {
+      "use_for_development": "split in ('train', 'dev') and not near_dup_of_test",
+      "dev_twin_free": "split == 'dev' and not twin_in_train and not dev_overlaps_train",
+      "test_twin_free": "split == 'test' and not twin_in_train and not twin_in_dev and not overlaps_train_dev",
+      "test_clean": "split == 'test' and not overlaps_train_dev   (wording check only; NOT the primary test subset)"
+    },
+    "overlap_rules": "No detected overlap means: no TF-IDF (word 1-2 gram) cosine >= near_dup_threshold or identical match_key with a training-side query, and no training-side query with an identical normalized answer in the same domain. Answer groups can join unrelated questions (2 groups span more than one gold section) and miss paraphrases whose answers differ.",
+    "selections": {
+      "train_eligible": {
+        "split": "train",
+        "predicate": "split == 'train' and use_for_development",
+        "use": "fine-tuning and ranker/classifier training: all train rows not near-duplicating a test query",
+        "count": 4350,
+        "by_domain": {
+          "education": 304,
+          "finance": 931,
+          "law": 586,
+          "medicine": 1449,
+          "natural_sciences": 432,
+          "social_sciences": 648
+        },
+        "query_uid_sha256": "6a91b2ceec42157da2f99efca8ca5b2791e1d56f0feb2dce62424a7818a2fc01"
+      },
+      "dev_selection": {
+        "split": "dev",
+        "predicate": "split == 'dev' and dev_twin_free and use_for_development",
+        "use": "early stopping, hyper-parameters, RRF tuning, choosing the H3a comparator: eligible dev rows with no detected overlap with train",
+        "count": 482,
+        "by_domain": {
+          "education": 43,
+          "finance": 85,
+          "law": 67,
+          "medicine": 151,
+          "natural_sciences": 43,
+          "social_sciences": 93
+        },
+        "query_uid_sha256": "6604179916baa8a27bb7840e4212233d4e8bf68cfc25895842f6e9f42af39ca4"
+      },
+      "test_primary": {
+        "split": "test",
+        "predicate": "split == 'test' and test_twin_free",
+        "use": "primary SearchTome comparisons for H1, H2, H3a, H3b (final frozen run): test rows with no detected overlap with train/dev under either detector",
+        "count": 2031,
+        "by_domain": {
+          "education": 169,
+          "finance": 352,
+          "law": 293,
+          "medicine": 650,
+          "natural_sciences": 183,
+          "social_sciences": 384
+        },
+        "query_uid_sha256": "5c66796b2fbff8bfc1dc3590e41c62d6009ebd06ebbcaed23f0c8460c209011a"
+      },
+      "test_official": {
+        "split": "test",
+        "predicate": "split == 'test'",
+        "use": "secondary, paper-comparable report (final frozen run): the full official test split",
+        "count": 6005,
+        "by_domain": {
+          "education": 437,
+          "finance": 1214,
+          "law": 820,
+          "medicine": 1996,
+          "natural_sciences": 579,
+          "social_sciences": 959
+        },
+        "query_uid_sha256": "773f2515a1f5c9bbc6027838547a404dbd2770f08d4e5963107169a914902580"
+      }
+    }
+  },
   "files": [
     {
       "path": "documents.parquet",
