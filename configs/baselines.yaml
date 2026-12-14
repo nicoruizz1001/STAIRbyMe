@@ -1,0 +1,57 @@
+# Phase 3 retrieval baselines (scripts/run_baselines.py).
+# Tuning uses dev_selection only (protocol §4.1). The grid is fixed here before any run; the selected
+# configuration of each model is written to results/phase3/selected_params.json.
+phase3:
+  selection: dev_selection
+  output_dir: results/phase3
+  depth: 10                       # ranking depth, same for every model (protocol §3)
+  warmup: 2                       # untimed warm-up queries per domain before timing
+  selection_metric: [macro, recall@1]     # primary; ties -> macro mrr@10, then the first grid point
+  tie_metric: [macro, mrr@10]
+
+models:
+  random:                         # sanity check, not one of the 10 models
+    kind: random
+    fixed: {seed: 42}
+
+  bm25_chunk:                     # M1
+    kind: bm25
+    fixed: {unit: chunk}          # stride = chunk_words / 2
+    grid:
+      chunk_words: [100, 200, 300]
+      k1: [0.9, 1.2, 1.5]
+      b: [0.5, 0.75, 0.9]
+      title_prefix: [true, false]
+
+  bm25_section:                   # M2
+    kind: bm25
+    fixed: {unit: section}
+    grid:
+      k1: [0.6, 0.9, 1.2, 1.5, 2.0]
+      b: [0.3, 0.5, 0.75, 0.9]
+      title_prefix: [true, false]
+
+  dense_chunk:                    # M3
+    kind: dense
+    fixed: {unit: chunk, model_name: sentence-transformers/all-MiniLM-L6-v2}
+    grid:
+      window_tokens: [64, 128, null]      # null = the encoder maximum (254 word pieces)
+      overlap: [0.0, 0.25, 0.5]
+      title_prefix: [true, false]
+
+  dense_section:                  # M4
+    kind: dense
+    fixed: {unit: section, model_name: sentence-transformers/all-MiniLM-L6-v2}
+    grid:
+      window_tokens: [128, null]
+      overlap: [0.0, 0.5]
+      title_prefix: [true, false]
+
+  zero_shot_llm:                  # M5: not tuned (zero-shot); prompt fixed in adaptive_stair/llm/prompts.py
+    kind: generative
+    fixed:
+      name: zero_shot_llm
+      backbone: Qwen/Qwen2.5-1.5B-Instruct
+      prompt_style: toc_hierarchical
+      num_beams: 10
+      max_new_tokens: 48

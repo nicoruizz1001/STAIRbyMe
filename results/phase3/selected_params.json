@@ -1,0 +1,110 @@
+{
+  "random": {
+    "kind": "random",
+    "params": {
+      "seed": 42
+    },
+    "grid_point": {},
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  },
+  "bm25_chunk": {
+    "kind": "bm25",
+    "params": {
+      "unit": "chunk",
+      "chunk_words": 100,
+      "k1": 1.5,
+      "b": 0.5,
+      "title_prefix": true
+    },
+    "grid_point": {
+      "chunk_words": 100,
+      "k1": 1.5,
+      "b": 0.5,
+      "title_prefix": true
+    },
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  },
+  "bm25_section": {
+    "kind": "bm25",
+    "params": {
+      "unit": "section",
+      "k1": 2.0,
+      "b": 0.5,
+      "title_prefix": true
+    },
+    "grid_point": {
+      "k1": 2.0,
+      "b": 0.5,
+      "title_prefix": true
+    },
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  },
+  "dense_chunk": {
+    "kind": "dense",
+    "params": {
+      "unit": "chunk",
+      "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+      "window_tokens": 64,
+      "overlap": 0.5,
+      "title_prefix": false
+    },
+    "grid_point": {
+      "window_tokens": 64,
+      "overlap": 0.5,
+      "title_prefix": false
+    },
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  },
+  "dense_section": {
+    "kind": "dense",
+    "params": {
+      "unit": "section",
+      "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+      "window_tokens": 128,
+      "overlap": 0.5,
+      "title_prefix": false
+    },
+    "grid_point": {
+      "window_tokens": 128,
+      "overlap": 0.5,
+      "title_prefix": false
+    },
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  },
+  "zero_shot_llm": {
+    "kind": "generative",
+    "params": {
+      "name": "zero_shot_llm",
+      "backbone": "Qwen/Qwen2.5-1.5B-Instruct",
+      "prompt_style": "toc_hierarchical",
+      "num_beams": 10,
+      "max_new_tokens": 48
+    },
+    "grid_point": {},
+    "selected_on": "dev_selection",
+    "selection_metric": [
+      "macro",
+      "recall@1"
+    ]
+  }
+}
