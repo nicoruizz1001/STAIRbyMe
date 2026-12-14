@@ -5,7 +5,9 @@
 titles), compares it with lexical, dense, zero-shot and DSI baselines, and extends it with a
 **learned hybrid ranker** and a **calibrated abstention** model.
 
-> Status: **Phases 1–2 complete** (data pipeline, EDA, label audit, dataset card, evaluation policy). Ready for Phase 3.
+> Status: **Phases 1–3 complete**: data pipeline, evaluation harness, and five tuned baselines on dev. **Phase 4 code
+> complete and tested**: DSI, STAIR-flat and full STAIR fine-tuning with trie-constrained decoding. Its training runs are in
+> progress (`scripts/run_phase4.sh`).
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -34,7 +36,7 @@ Hypotheses, metrics, statistics and compute budget are pre-registered in
 
 ## Repository layout
 ```
-src/adaptive_stair/   library code (data, retrievers, eval, training, utils)
+src/adaptive_stair/   library code: data/, retrievers/, eval/, llm/ (prompts, ToC text, trie), training/, utils/
 configs/              YAML configs (base.yaml, data.yaml, per-experiment)
 data/raw|processed/   downloaded / derived data (git-ignored; MANIFEST.json tracked)
 scripts/              CLI entry points
@@ -112,6 +114,29 @@ splits.
 `notebooks/01_searchtome_eda.ipynb` (figures in `results/figures/eda/`). Label audit: rubric
 `docs/label_audit_rubric.md`, results in `results/label_audit/`. The first pass was done by an LLM and awaits
 human verification.
+
+## Retrieval baselines (Phase 3)
+```bash
+python scripts/run_baselines.py                          # tune on dev_selection, evaluate, write results/phase3/
+python scripts/run_baselines.py --models bm25_section    # one model
+python scripts/run_baselines.py --models zero_shot_llm --limit 5   # smoke run, nothing saved
+```
+Every retriever implements one interface (`adaptive_stair.retrievers.base.Retriever`) and returns canonical section
+IDs for the query's own domain. Metrics and conventions are in `adaptive_stair.eval.metrics`, and timing and memory in
+`adaptive_stair.eval.runner`. Outputs: `results/phase3/dev_summary.md` (table), `tuning/` (every grid point),
+`selected_params.json`, `<model>/dev_predictions.parquet` (per query) and `figures/`. These are **dev** results.
+Method details: [`docs/retrieval_methods.md`](docs/retrieval_methods.md).
+
+## Generative retrievers (Phase 4)
+```bash
+python scripts/overfit_test.py --model m8_stair                 # 4.5 sanity check (0.5B, ~2 min)
+python scripts/train_generative.py --model m8_stair [--resume]  # LoRA fine-tune, early stopping on dev
+python scripts/eval_generative.py --model m8_stair [--unconstrained]
+bash scripts/run_phase4.sh                                      # M5 + train/eval M8, M7, M6 (hours; resumable)
+```
+M6 (DSI), M7 (STAIR without hierarchy) and M8 (full STAIR) share everything except the prompt's corpus structure and
+the identifier they generate (`configs/generative.yaml`). Adapters are written to `experiments/phase4/` (git-ignored).
+Curves and dev predictions go to `results/phase4/`, and the combined dev table to `results/dev_comparison.md`.
 
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.
