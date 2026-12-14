@@ -55,7 +55,8 @@ def annotate_queries(queries: pd.DataFrame, pairs: pd.DataFrame, exclude_test_ne
     - ``within_split_dup``: has a duplicate in its own split.
     - ``conflicting_label_dup``: an *exact* duplicate somewhere has a different gold section.
     - ``use_for_development``: train/dev rows usable for training, tuning and selection.
-    - ``test_clean``: test rows with no train/dev overlap, for a secondary "clean test" report.
+    - ``test_clean``: test rows with no wording near-duplicate in train/dev. A wording-only audit flag; it is NOT
+      the primary test subset, which also removes answer twins (``test_twin_free``, protocol section 4.1).
     """
     out = queries.copy()
     both = pd.concat([

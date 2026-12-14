@@ -58,7 +58,8 @@ ECE (15 equal-mass bins), risk–coverage curves, selective accuracy at 80 % / 9
 
 - **Official test split (6,005 queries) is held out.** It is not used for tuning, threshold selection,
   feature engineering or error-analysis-driven changes. It is evaluated once, in Phase 9, after freezing.
-- **Train (4,405)** is used for fine-tuning. **Dev (1,056)** is used for early stopping, hyper-parameter, RRF and threshold selection.
+- **Train** (`train_eligible`, 4,350 of 4,405) is used for fine-tuning. **Dev** (`dev_selection`, 482 of 1,056) is
+  used for SearchTome early stopping, hyper-parameter, RRF and threshold selection. See the evaluation policy below.
 - Ranker (M10) training uses **out-of-fold** base-retriever scores on train (k = 5, grouped by gold section)
   so that fine-tuned retrievers are never scored on their own training queries.
 - Near-duplicate queries across splits are audited in task 2.9 before any modelling.
@@ -72,20 +73,87 @@ ECE (15 equal-mass bins), risk–coverage curves, selective accuracy at 80 % / 9
   2. The 69 train/dev queries that duplicate a test query are excluded from all development use (fine-tuning,
      tuning, selection, ranker and classifier training) through `use_for_development`. This is the default of
      `load_queries` (config `exclude_test_near_dups_from_training`).
-  3. The primary test metric uses the full official test split (paper-comparable). A secondary "clean test"
-     result on the 5,934 `test_clean` queries is reported as a robustness check.
+  3. ~~The primary test metric uses the full official test split; a secondary "clean test" on the 5,934
+     `test_clean` queries.~~ **Superseded 2026-12-13** by the evaluation policy below. `test_clean` is kept as a
+     wording-only audit flag. It is *not* the primary test subset: it still contains the answer twins.
   4. The 15 dev queries that duplicate train queries stay in dev and are flagged (`dev_overlaps_train`).
      They mirror the train–test overlap left in the official test split.
 - **Paraphrase twins (found in 2.12, recorded 2026-12-13):** queries come in question/paraphrase pairs that share one
   synthetic answer and one gold section, and the pairs straddle splits. 3,924 test queries (65 %) and 550 dev
   queries (52 %) have a twin on the training side. Query-text similarity (above) found only 71 of these.
-  Twin-free subsets: `test_twin_free` (2,031) and `dev_twin_free` (494). **Evaluation policy: OPEN, to be
-  decided before any Phase 3 tuning** and then logged in §9. Until then the decisions above apply unchanged.
+  Twin-free subsets: `test_twin_free` (2,031) and `dev_twin_free` (494 before the development-eligibility filter,
+  482 after). **Evaluation policy: decided 2026-12-13, before any Phase 3 tuning (see below and §9).**
+
 - **Label audit (2.12):** first pass on 120 development queries: 87.5 % correct (95 % CI 80–92 %), 12.5 % ambiguous,
   0 wrong. Reported as an approximate ceiling note next to Recall@1. Never used for tuning.
 - Each section ID in `queries.parquet` (`gold_section_id`) is canonical (`<domain>/<number>`). Every retriever
   must output these IDs.
 - Custom datasets (Unanswerable, Dynamic) must not overlap with the official test queries.
+
+### 4.1 SearchTome evaluation policy (decided 2026-12-13)
+
+The policy is enforced by four named query selections. Load them with
+`adaptive_stair.data.processed.load_selection(processed_dir, name)`. The test selections raise unless
+`allow_test=True`. Predicates, counts per domain and a SHA-256 fingerprint of each sorted `query_uid` set are
+recorded in `data/processed/MANIFEST.json` → `evaluation_selections`, at dataset revision
+`48d3b3545950b3857dc3657fb22e4b79b8ed8df5`.
+
+| Selection | Predicate | Rows | Use |
+|---|---|---|---|
+| `train_eligible` | `split == 'train' and use_for_development` | 4,350 | All SearchTome training: fine-tuning (M6–M8), out-of-fold ranker features and ranker training (M10) |
+| `dev_selection` | `split == 'dev' and dev_twin_free and use_for_development` | 482 | Early stopping, hyper-parameters, RRF tuning, thresholds, and choosing the H3a single-component comparator |
+| `test_primary` | `split == 'test' and test_twin_free` | 2,031 | **Primary** SearchTome comparisons for H1, H2, H3a, H3b |
+| `test_official` | `split == 'test'` | 6,005 | **Secondary**, paper-comparable report |
+
+Flag definitions:
+- `use_for_development` = train/dev and not `near_dup_of_test`.
+- `dev_twin_free` = dev and not `twin_in_train` and not `dev_overlaps_train`.
+- `test_twin_free` = test and not `twin_in_train`, not `twin_in_dev` and not `overlaps_train_dev`.
+
+`test_primary` removes the union of both overlap detectors from the official test split:
+- 3,924 test queries have an answer twin in train or dev.
+- 71 have a wording near-duplicate there.
+- 21 have both.
+- The union is 3,974, which leaves 2,031.
+
+Twelve dev rows are `dev_twin_free` but fail `use_for_development` because they duplicate a test query. They are
+excluded from `dev_selection`.
+
+**Rules**
+1. Both test selections are evaluated **once**, in Phase 9, after every model, setting, threshold and the H3a
+   comparator are frozen on `dev_selection`. `test_official` is never used to pick between models.
+2. Within a comparison, every model is scored on **the same eligible query IDs** and retrieves from **the same
+   retrieval corpus** (the full per-domain section set, §3). A model that fails on a query scores a miss. The query is
+   never dropped.
+3. The H1 hierarchy eligibility rules (§7: H1 only on domains with recoverable hierarchy; education reported
+   separately) and the macro-over-domains headline (§5) apply unchanged, inside `test_primary`.
+4. Every aggregate score is reported with its **per-domain query counts**. The domain mix of `test_primary` differs
+   from the official split:
+
+   | Domain | Share of `test_primary` | Share of `test_official` |
+   |---|---|---|
+   | finance | 17.3 % | 20.2 % |
+   | social sciences | 18.9 % | 16.0 % |
+   | education | 8.3 % | 7.3 % |
+
+   Its smaller size widens CIs. Both are recorded as limitations (§5).
+5. Training uses all of `train_eligible`. Training rows are never dropped because a twin exists in dev or test.
+6. "Overlap" means the rules of §4 above: TF-IDF word 1–2 gram cosine ≥ 0.85 or an identical match key, or an
+   identical normalized answer within the domain (answer group). The primary subset has **no detected overlap
+   under these rules**. That is not a guarantee of independence:
+   - Answer groups can join unrelated questions with a short generic answer. Two finance groups ("Cash",
+     "Interest Expense") span more than one gold section.
+   - Paraphrases whose answers differ are missed.
+
+   The conservative flags are kept as they are for this decision.
+
+**H4 (comparison, primary metric and Holm plan unchanged).** H4 stays a confirmatory test on the separate held-out
+answerability benchmark (Phase 7). It keeps the §2 comparison and AURC, and stays in the Holm family. When that
+benchmark is built:
+- Its train, validation and test partitions must keep related query families together (paraphrases, variants
+  generated from one seed question or one section).
+- It must be checked for overlap, with the detectors above, against upstream training data (`train_eligible`,
+  `dev_selection`) and the official SearchTome test split.
 
 ## 5. Statistical analysis plan
 
@@ -97,6 +165,17 @@ ECE (15 equal-mass bins), risk–coverage curves, selective accuracy at 80 % / 9
   If only one seed fits the budget, this is stated as a threat to validity.
 - Per-domain results are reported. The main headline is the **macro-average across the 6 domains**
   (matching the paper), with micro-average as secondary.
+- Confirmatory tests for H1–H3b run on `test_primary` (§4.1). The same analyses on `test_official` are secondary
+  and never replace a primary result. Every aggregate (macro and micro) is shown next to its per-domain query counts.
+- **Limitations of the primary SearchTome test (recorded 2026-12-13):**
+  - It has 2,031 queries instead of 6,005, so CIs are wider and small per-domain cells are noisy (education 169,
+    natural sciences 183).
+  - Its domain mix differs from the official split, so the primary and full-split scores are not directly
+    comparable, and neither is directly comparable with the paper.
+  - It keeps only queries whose answer has no training-side twin. These can differ systematically from the full
+    split. For example, their synthetic answers are longer (median 37 vs 28 words), while query length is the same
+    (median 15 words). "No answer" rows are never grouped, so all 9 test ones are in `test_primary`.
+  - "No detected overlap" depends on the two lexical detectors in §4.
 
 ## 6. Compute budget (task 1.8)
 
@@ -136,7 +215,23 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
   domains: the "hierarchy" signal for M8 is mainly chapter membership plus the book title. Education contributes
   no hierarchy beyond the book root and is reported separately for RQ1.
 - **Section boundaries:** finance (43 rows) and law (13 rows) were cut at page boundaries, so a row can start
-  with the previous section's tail (`boundary_misaligned`). 1,098 queries point to such rows. This is a stratum for RQ1.
+  with the previous section's tail (`boundary_misaligned`). 1,098 queries point to such rows.
+  **Policy (2026-12-13):**
+  - The published corpus text, section IDs and gold labels are kept. Flagged queries stay in `test_primary` (and in
+    every selection) whenever they meet its eligibility rule.
+  - A **sensitivity breakdown** is reported within finance and law, split by whether the gold section is flagged. It
+    gives query counts and metrics for each group, computed from the same frozen predictions over the same
+    candidate corpus as the main result.
+  - `test_primary` counts:
+    - finance: 138 flagged, 214 unflagged
+    - law: 51 flagged, 242 unflagged
+  - `test_official` counts:
+    - finance: 413 flagged, 801 unflagged
+    - law: 161 flagged, 659 unflagged
+  - The breakdown describes an **association** only: flagged sections also differ in topic and length. It does not
+    estimate the effect of the misalignment.
+  - Repairing boundaries would need a separately versioned corpus and a review of the affected gold labels. It is
+    not part of this study.
 - Finance text contains PDF running headers (`Page | N`, `PRINCIPLES OF FINANCIAL ACCOUNTING`). They are kept in
   `text`. Whether to strip them is an EDA (2.11) item.
 - One section (`medicine/11.5`, 40 words) is under 50 words. 31 sections have no train queries, and 23 test
@@ -157,3 +252,4 @@ Measured by `scripts/check_env.py`, recorded in `results/env_report.json`.
 | 2026-12-13 | §4: leakage audit result and decisions (exclude 69 train/dev near-duplicates of test from development; report full and clean test) | Task 2.9, decided before any modelling |
 | 2026-12-13 | §7: ToC reconstruction rule: hierarchy from heading numbers only; missing ancestors are inferred nodes with `title=None` | Task 2.6, no invented structure |
 | 2026-12-13 | §4/§7: paraphrase-twin finding, boundary misalignment, label-audit result; twin evaluation policy left open | Tasks 2.11–2.12, before any modelling |
+| 2026-12-13 | §4.1: SearchTome evaluation policy. The primary test for H1, H2, H3a and H3b changes from the full official split to `test_primary` (2,031, no detected overlap). The full split (6,005) becomes secondary and paper-comparable. Model selection moves to `dev_selection` (482). Training uses `train_eligible` (4,350). Selections are fingerprinted in the processed manifest. §4 decision 3 is superseded. §7 adds the boundary sensitivity breakdown. §4.1 adds overlap requirements for the H4 benchmark. The H4 comparison, metric and Holm plan are unchanged | 65 % of test and 52 % of dev queries have a paraphrase twin on the training side (2.12). Fine-tuned models would mostly be scored on rewordings of training questions, which inflates them against untrained baselines and biases dev selection toward memorisation. Decided before any Phase 3 tuning and before any model was run |

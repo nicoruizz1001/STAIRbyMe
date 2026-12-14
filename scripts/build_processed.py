@@ -20,7 +20,8 @@ from adaptive_stair.data.download import sha256_file
 from adaptive_stair.data.leakage import add_answer_groups, annotate_queries, find_duplicate_pairs
 from adaptive_stair.data.processed import (
     DOCUMENTS_FILE, PAIRS_FILE, QUERIES_FILE, TOC_FILE,
-    add_section_coverage, build_documents, build_queries, build_toc_table, validate,
+    FLAG_DEFINITIONS, add_section_coverage, build_documents, build_queries, build_toc_table, describe_selections,
+    validate,
 )
 from adaptive_stair.data.searchtome import load_searchtome_domain
 from adaptive_stair.data.toc import build_toc
@@ -41,6 +42,8 @@ PIPELINE_STEPS = [
     "answer twins: group identical normalized answers within domain; twin and twin-free flags (leakage.add_answer_groups)",
     "validate: IDs, gold references, paths, counts vs config, duplicate content; any error stops the build "
     "(processed.validate)",
+    "selections: the four named query selections of the evaluation policy (protocol section 4) with predicates, "
+    "counts per domain and a SHA-256 fingerprint of each sorted query_uid set (processed.describe_selections)",
     "write: parquet tables, reports, and this manifest with SHA-256 of every output",
 ]
 
@@ -77,6 +80,7 @@ def _leakage_summary(queries: pd.DataFrame, pairs: pd.DataFrame, threshold: floa
         return {"total": int(mask.sum()), **{d: int(c) for d, c in counts.items()}}
 
     test = queries["split"] == "test"
+    twin = queries["twin_in_train"] | queries["twin_in_dev"]
     return {
         "near_dup_threshold": threshold,
         "pairs": {
@@ -102,6 +106,12 @@ def _leakage_summary(queries: pd.DataFrame, pairs: pd.DataFrame, threshold: floa
             "dev_with_twin_in_train": per_domain((queries["split"] == "dev") & queries["twin_in_train"]),
             "test_twin_free": per_domain(queries["test_twin_free"]),
             "dev_twin_free": per_domain(queries["dev_twin_free"]),
+            "test_excluded_from_primary": {
+                "answer_twin_and_wording": per_domain(test & twin & queries["overlaps_train_dev"]),
+                "answer_twin_only": per_domain(test & twin & ~queries["overlaps_train_dev"]),
+                "wording_only": per_domain(test & ~twin & queries["overlaps_train_dev"]),
+                "union": per_domain(test & (twin | queries["overlaps_train_dev"])),
+            },
             "groups_with_multiple_gold": int((queries.groupby("answer_group")["gold_section_id"].nunique() > 1).sum()),
         },
     }
@@ -156,6 +166,18 @@ def main() -> None:
         "code": _git_state(),
         "processing_config": cfg,
         "steps": PIPELINE_STEPS,
+        "evaluation_selections": {
+            "policy": "docs/experiment_protocol.md section 4 (decided 2026-12-13, before any Phase 3 tuning)",
+            "dataset_revision": source["revision"],
+            "fingerprint": "sha256 of the sorted query_uid values joined by '\\n', UTF-8, with a trailing newline",
+            "flag_definitions": FLAG_DEFINITIONS,
+            "overlap_rules": "No detected overlap means: no TF-IDF (word 1-2 gram) cosine >= near_dup_threshold or "
+                             "identical match_key with a training-side query, and no training-side query with an "
+                             "identical normalized answer in the same domain. Answer groups can join unrelated "
+                             "questions (2 groups span more than one gold section) and miss paraphrases whose "
+                             "answers differ.",
+            "selections": describe_selections(queries),
+        },
         "files": [{"path": name, "rows": len(frame), "sha256": sha256_file(out_dir / name)}
                   for name, frame in outputs.items()],
     }
@@ -166,6 +188,7 @@ def main() -> None:
         "duplicate_pairs": len(pairs), "warnings": {k: (v if isinstance(v, int) else len(v)) for k, v in warnings.items()},
         "test_overlapping_train_dev": leakage["test_queries_overlapping_train_dev"]["total"],
         "excluded_from_development": leakage["excluded_from_development"]["total"],
+        "selections": {name: entry["count"] for name, entry in manifest["evaluation_selections"]["selections"].items()},
     }, indent=2))
 
 

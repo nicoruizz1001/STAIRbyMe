@@ -5,7 +5,7 @@
 titles), compares it with lexical, dense, zero-shot and DSI baselines, and extends it with a
 **learned hybrid ranker** and a **calibrated abstention** model.
 
-> Status: **Phases 1–2 complete** (data pipeline, EDA, label audit, dataset card). One open decision before Phase 3: the evaluation policy for paraphrase twins (protocol §4).
+> Status: **Phases 1–2 complete** (data pipeline, EDA, label audit, dataset card, evaluation policy). Ready for Phase 3.
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -91,12 +91,24 @@ The hierarchy comes only from heading numbers. Ancestors with no corpus row are 
 their titles are left unknown rather than invented. Validation, ToC and leakage reports are in
 `results/data_audit/`, and `data/processed/MANIFEST.json` records the input revision and output hashes.
 
-Load queries with `adaptive_stair.data.processed.load_queries`. It returns `train` and `dev` by default,
-drops the 69 train/dev queries that duplicate a test query, and raises unless `allow_test=True` is
-passed for the final evaluation. See `docs/experiment_protocol.md` §4 for the leakage decisions.
+Load queries with `adaptive_stair.data.processed.load_selection(processed_dir, name)`, using one of the four
+selections of the evaluation policy (`docs/experiment_protocol.md` §4.1):
+
+| Selection | Rows | Use |
+|---|---|---|
+| `train_eligible` | 4,350 | all SearchTome training (train minus the 55 near-duplicates of test queries) |
+| `dev_selection` | 482 | early stopping, hyper-parameters, RRF tuning, thresholds, H3a comparator choice |
+| `test_primary` | 2,031 | primary H1–H3b results: test queries with no detected overlap with train/dev |
+| `test_official` | 6,005 | secondary, paper-comparable results on the full official test split |
+
+Both test selections raise unless `allow_test=True`, and are run once on the frozen models. `test_primary` is not
+`test_clean`: the latter is a wording-only audit flag that still contains paraphrase twins. Predicates, per-domain
+counts and query-ID fingerprints are in `data/processed/MANIFEST.json`. `load_queries` still returns whole
+splits.
 
 **Read [`docs/dataset_card.md`](docs/dataset_card.md) before using the data.** The main known issue is that
-65 % of test queries have a paraphrase twin (same answer, same gold section) in train or dev. EDA:
+65 % of test queries have a paraphrase twin (same answer, same gold section) in train or dev, hence the
+`test_primary` / `test_official` split above. EDA:
 `notebooks/01_searchtome_eda.ipynb` (figures in `results/figures/eda/`). Label audit: rubric
 `docs/label_audit_rubric.md`, results in `results/label_audit/`. The first pass was done by an LLM and awaits
 human verification.

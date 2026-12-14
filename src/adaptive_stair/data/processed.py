@@ -4,7 +4,9 @@
 ``queries.parquet``    one row per query, with ``gold_section_id`` and leakage columns.
 ``toc.parquet``        every ToC node, including the book root and inferred ancestors.
 
-Use :func:`load_queries` to read queries. It refuses the official test split unless asked
+Use :func:`load_selection` to read the four named query selections of the evaluation policy
+(protocol §4): ``train_eligible``, ``dev_selection``, ``test_primary`` and ``test_official``.
+:func:`load_queries` reads whole splits. Both refuse the official test split unless asked
 explicitly, so test queries cannot slip into development code by accident.
 """
 
@@ -12,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +156,17 @@ def validate(documents: pd.DataFrame, queries: pd.DataFrame, toc: pd.DataFrame,
         got.update({s: int(((queries["domain"] == domain) & (queries["split"] == s)).sum()) for s in QUERY_SPLITS})
         check(got == expected, f"{domain}: counts {got} != expected {expected}")
 
+    if {"test_twin_free", "dev_twin_free", "use_for_development"} <= set(queries.columns):
+        split = queries["split"]
+        expanded = {
+            "use_for_development": split.isin(["train", "dev"]) & ~queries["near_dup_of_test"],
+            "dev_twin_free": (split == "dev") & ~queries["twin_in_train"] & ~queries["dev_overlaps_train"],
+            "test_twin_free": (split == "test") & ~queries["twin_in_train"] & ~queries["twin_in_dev"]
+                              & ~queries["overlaps_train_dev"],
+        }
+        for column, mask in expanded.items():
+            check(bool((queries[column] == mask).all()), f"queries: {column} differs from {FLAG_DEFINITIONS[column]}")
+
     duplicate_content = documents[documents.duplicated(["domain", "content_sha1"], keep=False)]
     check(duplicate_content.empty, f"documents: identical text in {duplicate_content['section_id'].tolist()}")
 
@@ -180,6 +194,91 @@ def load_toc(processed_dir: Path) -> pd.DataFrame:
     return pd.read_parquet(Path(processed_dir) / TOC_FILE)
 
 
+@dataclass(frozen=True)
+class QuerySelection:
+    """A named, fixed set of query rows for one role in the SearchTome evaluation policy (protocol §4).
+
+    A row is selected when ``split == self.split`` and every column in ``require`` is true.
+    """
+
+    name: str
+    split: str
+    require: tuple[str, ...]
+    use: str
+
+    @property
+    def predicate(self) -> str:
+        return " and ".join([f"split == '{self.split}'", *self.require])
+
+
+# How the composite flags used in ``require`` are defined (leakage.annotate_queries, leakage.add_answer_groups).
+FLAG_DEFINITIONS = {
+    "use_for_development": "split in ('train', 'dev') and not near_dup_of_test",
+    "dev_twin_free": "split == 'dev' and not twin_in_train and not dev_overlaps_train",
+    "test_twin_free": "split == 'test' and not twin_in_train and not twin_in_dev and not overlaps_train_dev",
+    "test_clean": "split == 'test' and not overlaps_train_dev   (wording check only; NOT the primary test subset)",
+}
+
+QUERY_SELECTIONS: dict[str, QuerySelection] = {s.name: s for s in (
+    QuerySelection("train_eligible", "train", ("use_for_development",),
+                   "fine-tuning and ranker/classifier training: all train rows not near-duplicating a test query"),
+    QuerySelection("dev_selection", "dev", ("dev_twin_free", "use_for_development"),
+                   "early stopping, hyper-parameters, RRF tuning, choosing the H3a comparator: eligible dev rows "
+                   "with no detected overlap with train"),
+    QuerySelection("test_primary", "test", ("test_twin_free",),
+                   "primary SearchTome comparisons for H1, H2, H3a, H3b (final frozen run): test rows with no "
+                   "detected overlap with train/dev under either detector"),
+    QuerySelection("test_official", "test", (),
+                   "secondary, paper-comparable report (final frozen run): the full official test split"),
+)}
+
+
+def selection_mask(queries: pd.DataFrame, name: str) -> pd.Series:
+    """Boolean mask of the rows of ``queries`` that belong to selection ``name``."""
+    if name not in QUERY_SELECTIONS:
+        raise ValueError(f"unknown selection {name!r}; choose from {sorted(QUERY_SELECTIONS)}")
+    selection = QUERY_SELECTIONS[name]
+    mask = queries["split"] == selection.split
+    for column in selection.require:
+        mask &= queries[column].astype(bool)
+    return mask
+
+
+def selection_fingerprint(query_uids: Iterable[str]) -> str:
+    """SHA-256 of the sorted ``query_uid`` values joined by newlines (UTF-8, trailing newline)."""
+    return hashlib.sha256(("\n".join(sorted(query_uids)) + "\n").encode("utf-8")).hexdigest()
+
+
+def describe_selections(queries: pd.DataFrame) -> dict[str, Any]:
+    """Predicates, counts per domain and fingerprints of every selection, for MANIFEST.json."""
+    out: dict[str, Any] = {}
+    for name, selection in QUERY_SELECTIONS.items():
+        rows = queries[selection_mask(queries, name)]
+        out[name] = {
+            "split": selection.split,
+            "predicate": selection.predicate,
+            "use": selection.use,
+            "count": len(rows),
+            "by_domain": {d: int(c) for d, c in rows.groupby("domain").size().sort_index().items()},
+            "query_uid_sha256": selection_fingerprint(rows["query_uid"]),
+        }
+    return out
+
+
+def load_selection(processed_dir: Path, name: str, *, allow_test: bool = False) -> pd.DataFrame:
+    """Load one named selection from ``QUERY_SELECTIONS`` (protocol §4 evaluation policy).
+
+    ``train_eligible`` and ``dev_selection`` are for development. ``test_primary`` and ``test_official`` are for
+    the final frozen evaluation only and, like :func:`load_queries`, raise unless ``allow_test=True``.
+    """
+    if name not in QUERY_SELECTIONS:
+        raise ValueError(f"unknown selection {name!r}; choose from {sorted(QUERY_SELECTIONS)}")
+    if QUERY_SELECTIONS[name].split == "test" and not allow_test:
+        raise PermissionError("The test split is held out for final evaluation; pass allow_test=True only there.")
+    queries = pd.read_parquet(Path(processed_dir) / QUERIES_FILE)
+    return queries[selection_mask(queries, name)].reset_index(drop=True)
+
+
 def load_queries(processed_dir: Path, splits: Iterable[str] = DEV_SPLITS, *, allow_test: bool = False,
                  development_only: bool = True) -> pd.DataFrame:
     """Load queries for the given splits.
@@ -187,6 +286,9 @@ def load_queries(processed_dir: Path, splits: Iterable[str] = DEV_SPLITS, *, all
     The official test split is reserved for the frozen final evaluation (roadmap 2.10, 9.2).
     Asking for it raises unless ``allow_test=True``. With ``development_only`` (the default),
     train/dev rows flagged as near-duplicates of test queries are dropped.
+
+    For SearchTome model selection use ``load_selection(processed_dir, "dev_selection")``: this function's
+    dev rows still include queries with a paraphrase twin in train.
     """
     splits = tuple(splits)
     unknown = set(splits) - set(QUERY_SPLITS)

@@ -20,12 +20,44 @@ the processing config, the pipeline steps and the SHA-256 of every output.
 ## Intended use
 
 Benchmarking lexical, dense, generative (STAIR/DSI) and hybrid section retrievers in this project. The official
-**test split is reserved** for the frozen final evaluation (protocol §4). Use
-`adaptive_stair.data.processed.load_queries`, which refuses `test` unless `allow_test=True`.
+**test split is reserved** for the frozen final evaluation (protocol §4).
 
-**Not suitable for:** measuring generalisation to new questions without the twin-free subsets (see Known
-issues), training answer generators (answers are synthetic), or claims about deep document hierarchies
-(see Hierarchy).
+### Evaluation selections (protocol §4.1)
+
+Load with `adaptive_stair.data.processed.load_selection(processed_dir, name)`. Test selections raise unless
+`allow_test=True`. Predicates, per-domain counts and a SHA-256 fingerprint of each sorted `query_uid` set are in
+`data/processed/MANIFEST.json` → `evaluation_selections`.
+
+| Selection | Predicate | Rows | Use |
+|---|---|---|---|
+| `train_eligible` | `split == 'train' and use_for_development` | 4,350 | all SearchTome training |
+| `dev_selection` | `split == 'dev' and dev_twin_free and use_for_development` | 482 | early stopping, hyper-parameters, RRF tuning, thresholds, H3a comparator choice |
+| `test_primary` | `split == 'test' and test_twin_free` | 2,031 | primary H1, H2, H3a and H3b comparisons (final frozen run only) |
+| `test_official` | `split == 'test'` | 6,005 | secondary, paper-comparable report (final frozen run only) |
+
+| Domain | train_eligible | dev_selection | test_primary | test_official |
+|---|---|---|---|---|
+| education | 304 | 43 | 169 | 437 |
+| finance | 931 | 85 | 352 | 1,214 |
+| law | 586 | 67 | 293 | 820 |
+| medicine | 1,449 | 151 | 650 | 1,996 |
+| natural sciences | 432 | 43 | 183 | 579 |
+| social sciences | 648 | 93 | 384 | 959 |
+
+- `test_primary` has **no detected overlap** with train/dev under either detector. Of the 6,005 test queries:
+  - 3,924 have an answer twin;
+  - 71 have a wording near-duplicate;
+  - 21 have both;
+  - the union of 3,974 is removed.
+- `test_clean` (5,934) is the older **wording-only** audit flag. It is *not* the primary subset, because it still
+  contains the answer twins.
+- `dev_twin_free` marks 494 dev rows. 12 of them are near-duplicates of test queries, so they fail
+  `use_for_development` and are left out of `dev_selection`.
+- `load_queries` still returns whole splits for existing code. Its dev rows include twins, so it must not be used
+  for SearchTome model selection.
+
+**Not suitable for:** measuring generalisation to new questions on the full official split (see Known issues),
+training answer generators (answers are synthetic), or claims about deep document hierarchies (see Hierarchy).
 
 ## Files (`data/processed/`, git-ignored and rebuilt deterministically)
 
@@ -56,9 +88,9 @@ issues), training answer generators (answers are synthetic), or claims about dee
 | `query_words` | length in words |
 | `overlaps_train_dev`, `near_dup_of_test`, `dev_overlaps_train`, `within_split_dup`, `conflicting_label_dup` | near-duplicate flags (TF-IDF cosine ≥ 0.85 or identical key) |
 | `use_for_development` | train/dev rows usable for training and tuning (excludes 69 near-duplicates of test) |
-| `test_clean` | test rows with no near-duplicate in train/dev (5,934) |
+| `test_clean` | test rows with no near-duplicate in train/dev (5,934). Wording-only audit flag, **not** the primary test subset |
 | `answer_group`, `answer_group_size`, `twin_in_train`, `twin_in_dev` | paraphrase twins: queries with an identical normalized answer in the same domain |
-| `test_twin_free`, `dev_twin_free` | test (2,031) / dev (494) rows with no twin or near-duplicate in the training-side splits |
+| `test_twin_free`, `dev_twin_free` | test (2,031) / dev (494) rows with no twin or near-duplicate in the training-side splits. Basis of `test_primary` and, with `use_for_development`, of `dev_selection` (482) |
 
 ### `toc.parquet` (every ToC node)
 
@@ -112,11 +144,22 @@ track section length (Spearman 0.50–0.96). 31 sections have no train queries.
 1. **Paraphrase twins across splits (major).** Questions were generated as pairs sharing one answer, and 3,796
    pairs straddle train/test. 65 % of test queries (3,924) and 52 % of dev queries have a twin with the same
    answer and gold section on the training side. Fine-tuned retrievers are therefore largely tested on rewordings
-   of training questions. Use `test_twin_free` / `dev_twin_free` to measure generalisation. Short generic answers
-   (e.g. "Cash") occasionally group unrelated questions (2 groups with different gold sections).
+   of training questions. The evaluation policy therefore uses `test_primary` and `dev_selection` (above).
+   Answer groups use identical normalized answers within a domain. Short generic answers ("Cash", "Interest
+   Expense") group unrelated questions: 2 finance groups span more than one gold section. Paraphrases with
+   different answers are missed. "Twin-free" therefore means no detected overlap under these rules.
+   `test_primary` is smaller, has a different domain mix (finance 17 % vs 20 %) and longer answers (median 37 vs
+   28 words) than the full split. Report per-domain counts with every aggregate.
 2. **Page-cut section boundaries.** In finance (43 rows) and law (13 rows) a row starts with the tail of the
    previous section, so some questions carry a gold title about a different topic (law `2.9 Litigation
    Alternatives` holds the Appeals text). 1,098 queries point to such rows.
+   - Text, IDs and labels are kept as published, and flagged queries stay in every selection.
+   - Results are broken down by `boundary_misaligned` of the gold section within finance and law, using the same
+     frozen predictions and candidate corpus. In `test_primary`:
+     - finance: 138 flagged, 214 unflagged
+     - law: 51 flagged, 242 unflagged
+   - The breakdown shows an association, not an effect. Fixing boundaries would need a separately versioned
+     corpus and a label review.
 3. **Shallow, partial hierarchy.** No chapter rows exist, so all chapter titles are unknown. Depth is 2 for most
    books, 1 for education, 2–3 for finance. Finance has 10 numbering gaps.
 4. **Ambiguous labels.** In a first-pass audit of 120 development queries, 87.5 % of gold labels were the single
