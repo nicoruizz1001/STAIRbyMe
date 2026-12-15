@@ -187,6 +187,15 @@ def read_queue(variants: list[str] | None, seeds: list[int] | None) -> list[tupl
     return [(v, s) for v, s in queue if (not variants or v in variants) and (not seeds or s in seeds)]
 
 
+def interrupted_first(queue: list[tuple[str, int]], store: Store) -> list[tuple[str, int]]:
+    """Continue the interrupted run before anything else: Drive holds checkpoints of one run only, so starting another
+    run would overwrite them."""
+    saved = next(((s["variant"], s["seed"]) for s in store._slots()), None)
+    if saved is None or saved not in queue or store.is_finished(*saved):
+        return queue
+    return [saved] + [run for run in queue if run != saved]
+
+
 def training_command(variant: str, seed: int) -> list[str]:
     if is_phase4(variant, seed):
         return [sys.executable, "scripts/train_generative.py", "--model", variant, "--seed", str(seed), "--resume"]
@@ -296,7 +305,7 @@ def main() -> None:
 
     info, failed = machine_info(REPO), []
     print(f"{len(done)} of {len(queue)} runs already finished. This machine: {info.get('gpu')}", flush=True)
-    for variant, seed in queue:
+    for variant, seed in interrupted_first(queue, store):
         if (variant, seed) in done:
             continue
         if run_one(store, variant, seed, training_command(variant, seed), info):

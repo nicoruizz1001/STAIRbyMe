@@ -96,6 +96,19 @@ def test_bundle_comes_back_without_overwriting_a_different_local_run(tmp_path):
     assert cq.import_bundle(laptop, archive) == []                                         # importing twice is harmless
 
 
+def test_interrupted_run_continues_first(tmp_path):
+    store, queue = cq.Store(tmp_path / "repo", tmp_path / "drive"), [("a", 42), ("b", 42), ("v", 1)]
+    assert cq.interrupted_first(queue, store) == queue
+    (store.weights("v", 1) / "best_adapter").mkdir(parents=True)
+    store.results("v", 1).mkdir(parents=True)
+    (store.results("v", 1) / "epochs.csv").write_text("epoch\n1\n")
+    store.save_checkpoint("v", 1, 1)
+    assert cq.interrupted_first(queue, store) == [("v", 1), ("a", 42), ("b", 42)]
+    assert cq.interrupted_first(queue[:2], store) == queue[:2]             # filtered out by --variants or --seeds
+    store.save_finished("v", 1)
+    assert cq.interrupted_first(queue, store) == queue
+
+
 def test_queue_filter():
     assert cq.read_queue(["m8_stair"], None) == [("m8_stair", 42), ("m8_stair", 43), ("m8_stair", 44)]
     assert len(cq.read_queue(None, None)) == 19 and len(cq.read_queue(None, [42])) == 13
