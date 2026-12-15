@@ -75,9 +75,33 @@ def test_damaged_or_interrupted_uploads_fall_back_to_the_previous_checkpoint(tmp
     assert store.restore_checkpoint("other", 1) is None
 
 
+def test_bundle_comes_back_without_overwriting_a_different_local_run(tmp_path):
+    colab, laptop = cq.Store(tmp_path / "colab", tmp_path / "drive"), tmp_path / "laptop"
+    for run in (("m8_stair", 42), ("m8_shuffled", 42)):
+        (colab.results(*run)).mkdir(parents=True)
+        (colab.results(*run) / "training_summary.json").write_text("colab")
+        (colab.weights(*run) / "best_adapter").mkdir(parents=True)
+        (colab.weights(*run) / "best_adapter" / "w").write_text("colab")
+        colab.save_finished(*run)
+    archive = cq.make_bundle(colab, [("m8_stair", 42), ("m8_shuffled", 42)])
+    for part in ("results/phase4/m8_stair/seed42", "experiments/phase4/m8_stair/seed42/last"):
+        (laptop / part).mkdir(parents=True)
+        (laptop / part / "partial").write_text("laptop")
+    cq.import_bundle(laptop, archive)
+    assert (laptop / "results/phase4/m8_stair/seed42/training_summary.json").read_text() == "colab"
+    assert not (laptop / "results/phase4/m8_stair/seed42/partial").exists()
+    assert (laptop / "experiments/phase4/m8_stair/seed42/best_adapter/w").exists()
+    assert (laptop / "results/phase5/runs/m8_shuffled/seed42/training_summary.json").exists()
+    assert len(list((laptop / "experiments/superseded").rglob("partial"))) == 2          # kept, not lost
+    assert cq.import_bundle(laptop, archive) == []                                         # importing twice is harmless
+
+
 def test_queue_filter():
-    assert cq.read_queue(["m8_stair"], None) == [("m8_stair", 43), ("m8_stair", 44)]
-    assert len(cq.read_queue(None, None)) == 16 and len(cq.read_queue(None, [42])) == 10
+    assert cq.read_queue(["m8_stair"], None) == [("m8_stair", 42), ("m8_stair", 43), ("m8_stair", 44)]
+    assert len(cq.read_queue(None, None)) == 19 and len(cq.read_queue(None, [42])) == 13
+    assert cq.read_queue(None, None)[:3] == [("m8_stair", 42), ("m7_flat", 42), ("m6_dsi", 42)]
+    assert "scripts/train_generative.py" in cq.training_command("m8_stair", 42)         # Phase 4 run
+    assert "scripts/run_ablation.py" in cq.training_command("m8_stair", 43)             # Phase 5 extra seed
     with pytest.raises(SystemExit):
         cq.read_queue(["typo"], None)
 

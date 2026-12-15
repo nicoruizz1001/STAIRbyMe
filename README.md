@@ -150,7 +150,7 @@ Variants are in `configs/ablations.yaml`; the design, predictions and confounder
 
 **On Google Colab** (A100 or L4): open
 [`notebooks/02_phase5_colab.ipynb`](https://colab.research.google.com/github/nicoruizz1001/STAIRbyMe/blob/phase3-4-retrieval/notebooks/02_phase5_colab.ipynb).
-It runs the same queue, keeps checkpoints on Google Drive and continues after a disconnect (`scripts/colab_queue.py`).
+It trains the Phase 4 models and then the same queue, keeps checkpoints on Google Drive and continues after a disconnect (`scripts/colab_queue.py`).
 
 **While training on the laptop:** `progress.bat` shows progress and time left, and
 `python scripts/gpu_throttle.py --target 70` limits average GPU use.

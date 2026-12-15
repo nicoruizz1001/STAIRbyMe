@@ -1,6 +1,7 @@
-"""Run the Phase 5 queue on Google Colab (or any other Linux GPU machine) with everything that matters on Drive.
+"""Train the Phase 4 models and the Phase 5 queue on Google Colab, with everything that matters on Drive.
 
-Colab deletes its disk when a session ends, so this script wraps scripts/run_ablation.py:
+The three Phase 4 models (seed 42) come first, then the queue of configs/ablations.yaml. Colab deletes its disk when a
+session ends, so this script wraps scripts/train_generative.py and scripts/run_ablation.py:
 * after every epoch, the checkpoint and curves of the current run are saved to Drive (two alternating files, so a
   disconnect during a save still leaves the previous one);
 * a finished run's results and best adapter are copied to Drive;
@@ -12,6 +13,7 @@ Usage:
     python scripts/colab_queue.py --drive ... --status
     python scripts/colab_queue.py --check-data          # is the rebuilt dataset identical to the original?
     python scripts/colab_queue.py --drive ... --zip     # bundle finished results for the laptop
+    python scripts/colab_queue.py --import-zip adaptive_stair_results.zip      # on the laptop
 """
 
 from __future__ import annotations
@@ -33,6 +35,11 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 FINGERPRINT = REPO / "configs" / "data_fingerprint.json"
 POLL_SECONDS = 5
+CORE, CORE_SEED = ("m8_stair", "m7_flat", "m6_dsi"), 42          # the Phase 4 models
+
+
+def is_phase4(variant: str, seed: int) -> bool:
+    return variant in CORE and seed == CORE_SEED
 
 
 class Store:
@@ -43,10 +50,12 @@ class Store:
         self.drive.mkdir(parents=True, exist_ok=True)
 
     def results(self, variant: str, seed: int) -> Path:
-        return self.repo / "results/phase5/runs" / variant / f"seed{seed}"
+        root = "results/phase4" if is_phase4(variant, seed) else "results/phase5/runs"
+        return self.repo / root / variant / f"seed{seed}"
 
     def weights(self, variant: str, seed: int) -> Path:
-        return self.repo / "experiments/phase5" / variant / f"seed{seed}"
+        root = "experiments/phase4" if is_phase4(variant, seed) else "experiments/phase5"
+        return self.repo / root / variant / f"seed{seed}"
 
     def finished_dir(self, variant: str, seed: int) -> Path:
         return self.drive / "finished" / variant / f"seed{seed}"
@@ -171,11 +180,60 @@ def run_one(store: Store, variant: str, seed: int, command: list[str], info: dic
 
 def read_queue(variants: list[str] | None, seeds: list[int] | None) -> list[tuple[str, int]]:
     blocks = yaml.safe_load((REPO / "configs/ablations.yaml").read_text(encoding="utf-8"))["queue"]
-    queue = [(v, b["seed"]) for b in blocks for v in b["variants"]]
+    queue = [(m, CORE_SEED) for m in CORE] + [(v, b["seed"]) for b in blocks for v in b["variants"]]
     unknown = set(variants or []) - {v for v, _ in queue}
     if unknown:
         raise SystemExit(f"not in the queue: {sorted(unknown)}")
     return [(v, s) for v, s in queue if (not variants or v in variants) and (not seeds or s in seeds)]
+
+
+def training_command(variant: str, seed: int) -> list[str]:
+    if is_phase4(variant, seed):
+        return [sys.executable, "scripts/train_generative.py", "--model", variant, "--seed", str(seed), "--resume"]
+    return [sys.executable, "scripts/run_ablation.py", "--variant", variant, "--seed", str(seed), "--resume"]
+
+
+def make_bundle(store: Store, done: list[tuple[str, int]]) -> Path:
+    """Zip of every finished run's results, plus the Phase 4 adapters (the laptop still evaluates those)."""
+    root = store.repo / "experiments" / "bundle"
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True)
+    for variant, seed in done:
+        shutil.copytree(store.finished_dir(variant, seed), root / store.results(variant, seed).relative_to(store.repo),
+                        ignore=shutil.ignore_patterns("COMPLETE"))
+        if is_phase4(variant, seed):
+            shutil.copytree(store.drive / "adapters" / variant / f"seed{seed}",
+                            root / store.weights(variant, seed).relative_to(store.repo) / "best_adapter")
+    archive = shutil.make_archive(str(store.repo / "experiments" / "adaptive_stair_results"), "zip", root)
+    target = store.drive / "adaptive_stair_results.zip"
+    shutil.copyfile(archive, target)
+    shutil.rmtree(root)
+    return target
+
+
+def import_bundle(repo: Path, archive: Path) -> list[str]:
+    """Unpack a bundle into ``repo``. A different local version of a run is moved to experiments/superseded/, not
+    overwritten, so an interrupted laptop run and a Colab run are never mixed."""
+    incoming = repo / "experiments" / "incoming"
+    shutil.rmtree(incoming, ignore_errors=True)
+    shutil.unpack_archive(archive, incoming)
+    old = repo / "experiments" / "superseded" / f"replaced_{datetime.now():%Y-%m-%d_%H%M%S}"
+    imported = []
+    for new in sorted(p for p in incoming.rglob("seed*") if p.is_dir()):
+        relative = new.relative_to(incoming)
+        target = repo / relative
+        if target.exists():
+            def content(directory: Path) -> dict[str, bytes]:
+                return {p.relative_to(directory).as_posix(): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
+            if content(target) == content(new):
+                continue
+            (old / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(target), str(old / relative))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(new), str(target))
+        imported.append(relative.as_posix())
+    shutil.rmtree(incoming)
+    return imported
 
 
 def data_fingerprint(processed: Path) -> dict[str, str]:
@@ -204,6 +262,7 @@ def main() -> None:
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--zip", action="store_true")
     parser.add_argument("--check-data", action="store_true")
+    parser.add_argument("--import-zip", type=Path)
     args = parser.parse_args()
 
     if args.check_data:
@@ -213,6 +272,10 @@ def main() -> None:
         if wrong:
             raise SystemExit(f"DATA DIFFERS from the original dataset: {wrong}. Do not train on it.")
         print("Dataset is identical to the original.")
+        return
+    if args.import_zip:
+        imported = import_bundle(REPO, args.import_zip.resolve())
+        print("\n".join([*imported, f"{len(imported)} folders imported"]))
         return
     if args.drive is None:
         parser.error("--drive is required")
@@ -228,15 +291,7 @@ def main() -> None:
     for run in done:
         store.restore_finished(*run)
     if args.zip:
-        bundle = REPO / "experiments" / "phase5_results"
-        with_root = REPO / "experiments" / "bundle"
-        shutil.rmtree(with_root, ignore_errors=True)
-        for variant, seed in done:
-            shutil.copytree(store.results(variant, seed), with_root / "results/phase5/runs" / variant / f"seed{seed}")
-        with_root.mkdir(parents=True, exist_ok=True)
-        archive = shutil.make_archive(str(bundle), "zip", with_root)
-        shutil.copyfile(archive, store.drive / "phase5_results.zip")
-        print(f"{len(done)} finished runs in {store.drive / 'phase5_results.zip'}")
+        print(f"{len(done)} finished runs in {make_bundle(store, done)}")
         return
 
     info, failed = machine_info(REPO), []
@@ -244,8 +299,11 @@ def main() -> None:
     for variant, seed in queue:
         if (variant, seed) in done:
             continue
-        command = [sys.executable, "scripts/run_ablation.py", "--variant", variant, "--seed", str(seed), "--resume"]
-        if not run_one(store, variant, seed, command, info):
+        if run_one(store, variant, seed, training_command(variant, seed), info):
+            count = sum(store.is_finished(*run) for run in queue)
+            print(f"=== OVERALL [{'#' * count}{'-' * (len(queue) - count)}] {count} of {len(queue)} runs finished",
+                  flush=True)
+        else:
             failed.append(f"{variant} seed{seed}")
             if len(failed) == 2:
                 raise SystemExit(f"two runs failed ({', '.join(failed)}); stopping so no GPU time is wasted")
