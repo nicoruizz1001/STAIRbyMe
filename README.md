@@ -8,6 +8,7 @@ titles), compares it with lexical, dense, zero-shot and DSI baselines, and exten
 > Status: **Phases 1–3 complete**: data pipeline, evaluation harness, and five tuned baselines on dev. **Phase 4 code
 > complete and tested**: DSI, STAIR-flat and full STAIR fine-tuning with trie-constrained decoding. Its training runs are in
 > progress (`scripts/run_phase4.sh`).
+> **Phase 5 code complete and tested**: ablations and low-data runs are queued behind Phase 4 (`scripts/run_phase5.sh`).
 > All numbers in `docs/` are either from the original paper or planned targets.
 
 ## Research questions
@@ -137,6 +138,22 @@ bash scripts/run_phase4.sh                                      # M5 + train/eva
 M6 (DSI), M7 (STAIR without hierarchy) and M8 (full STAIR) share everything except the prompt's corpus structure and
 the identifier they generate (`configs/generative.yaml`). Adapters are written to `experiments/phase4/` (git-ignored).
 Curves and dev predictions go to `results/phase4/`, and the combined dev table to `results/dev_comparison.md`.
+
+## Ablations and data efficiency (Phase 5)
+```bash
+bash scripts/run_phase5.sh                                      # waits for Phase 4, then 16 runs (days; resumable)
+python scripts/run_ablation.py --list                           # queue status
+python scripts/analyze_ablations.py                             # tables and figures from the finished runs
+```
+Variants are in `configs/ablations.yaml`; the design, predictions and confounders, fixed before any run, are in
+[`docs/ablation_design.md`](docs/ablation_design.md). Results go to `results/phase5/summary.md` (dev only).
+
+**On Google Colab** (A100 or L4): open
+[`notebooks/02_phase5_colab.ipynb`](https://colab.research.google.com/github/nicoruizz1001/STAIRbyMe/blob/phase3-4-retrieval/notebooks/02_phase5_colab.ipynb).
+It runs the same queue, keeps checkpoints on Google Drive and continues after a disconnect (`scripts/colab_queue.py`).
+
+**While training on the laptop:** `progress.bat` shows progress and time left, and
+`python scripts/gpu_throttle.py --target 70` limits average GPU use.
 
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.

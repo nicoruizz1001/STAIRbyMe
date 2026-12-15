@@ -1,0 +1,256 @@
+"""Run the Phase 5 queue on Google Colab (or any other Linux GPU machine) with everything that matters on Drive.
+
+Colab deletes its disk when a session ends, so this script wraps scripts/run_ablation.py:
+* after every epoch, the checkpoint and curves of the current run are saved to Drive (two alternating files, so a
+  disconnect during a save still leaves the previous one);
+* a finished run's results and best adapter are copied to Drive;
+* on start, finished runs are restored and skipped, and the interrupted run continues from its last saved epoch.
+Use one Colab session at a time per Drive folder. Notebook: notebooks/02_phase5_colab.ipynb.
+
+Usage:
+    python scripts/colab_queue.py --drive /content/drive/MyDrive/adaptive_stair [--variants m8_shuffled ...] [--seeds 42]
+    python scripts/colab_queue.py --drive ... --status
+    python scripts/colab_queue.py --check-data          # is the rebuilt dataset identical to the original?
+    python scripts/colab_queue.py --drive ... --zip     # bundle finished results for the laptop
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+FINGERPRINT = REPO / "configs" / "data_fingerprint.json"
+POLL_SECONDS = 5
+
+
+class Store:
+    """Files of the queue on this machine (``repo``) and on Drive (``drive``)."""
+
+    def __init__(self, repo: Path, drive: Path) -> None:
+        self.repo, self.drive = Path(repo), Path(drive)
+        self.drive.mkdir(parents=True, exist_ok=True)
+
+    def results(self, variant: str, seed: int) -> Path:
+        return self.repo / "results/phase5/runs" / variant / f"seed{seed}"
+
+    def weights(self, variant: str, seed: int) -> Path:
+        return self.repo / "experiments/phase5" / variant / f"seed{seed}"
+
+    def finished_dir(self, variant: str, seed: int) -> Path:
+        return self.drive / "finished" / variant / f"seed{seed}"
+
+    def is_finished(self, variant: str, seed: int) -> bool:
+        return (self.finished_dir(variant, seed) / "COMPLETE").exists()
+
+    # ---------------------------------------------------------------- checkpoints
+
+    def _slots(self) -> list[dict]:
+        """Valid checkpoints on Drive, newest first."""
+        found = []
+        for i in (0, 1):
+            meta, tar = self.drive / f"checkpoint_{i}.json", self.drive / f"checkpoint_{i}.tar"
+            try:
+                info = json.loads(meta.read_text(encoding="utf-8"))
+                if info["valid"] and tar.stat().st_size == info["size"]:
+                    found.append({**info, "slot": i})
+            except (OSError, ValueError, KeyError):
+                continue
+        return sorted(found, key=lambda s: -s["saved_at"])
+
+    def save_checkpoint(self, variant: str, seed: int, epoch: int) -> None:
+        newest = self._slots()[:1]
+        slot = 1 - newest[0]["slot"] if newest else 0
+        local = self.repo / "experiments" / "checkpoint_upload.tar"
+        local.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(local, "w") as tar:
+            for directory in (self.weights(variant, seed), self.results(variant, seed)):
+                for path in sorted(p for p in directory.rglob("*") if p.is_file()):
+                    if not any(part.endswith((".tmp", ".old")) for part in path.parts):
+                        tar.add(path, arcname=path.relative_to(self.repo).as_posix())
+        # Files are overwritten in place, never deleted: deleted files would pile up in the Drive trash.
+        meta = self.drive / f"checkpoint_{slot}.json"
+        meta.write_text(json.dumps({"valid": False}), encoding="utf-8")
+        shutil.copyfile(local, self.drive / f"checkpoint_{slot}.tar")
+        meta.write_text(json.dumps({"valid": True, "variant": variant, "seed": seed, "epoch": epoch,
+                                    "size": local.stat().st_size, "saved_at": time.time()}), encoding="utf-8")
+        local.unlink()
+
+    def restore_checkpoint(self, variant: str, seed: int) -> int | None:
+        """Unpack the newest usable checkpoint of this run. Returns its epoch, or None."""
+        for info in self._slots():
+            if (info["variant"], info["seed"]) != (variant, seed):
+                continue
+            try:
+                for directory in (self.weights(variant, seed), self.results(variant, seed)):
+                    shutil.rmtree(directory, ignore_errors=True)
+                with tarfile.open(self.drive / f"checkpoint_{info['slot']}.tar") as tar:
+                    tar.extractall(self.repo, filter="data")
+                return info["epoch"]
+            except (OSError, tarfile.TarError) as error:
+                print(f"checkpoint_{info['slot']} is unreadable ({error}); trying the other one", flush=True)
+        return None
+
+    # ---------------------------------------------------------------- finished runs
+
+    def save_finished(self, variant: str, seed: int) -> None:
+        target = self.finished_dir(variant, seed)
+        shutil.copytree(self.results(variant, seed), target, dirs_exist_ok=True)
+        shutil.copytree(self.weights(variant, seed) / "best_adapter",
+                        self.drive / "adapters" / variant / f"seed{seed}", dirs_exist_ok=True)
+        (target / "COMPLETE").write_text(datetime.now().isoformat(), encoding="utf-8")       # written last
+
+    def restore_finished(self, variant: str, seed: int) -> None:
+        shutil.copytree(self.finished_dir(variant, seed), self.results(variant, seed), dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("COMPLETE"))
+
+
+def finished_epochs(results: Path) -> int:
+    path = results / "epochs.csv"
+    return max(0, len(path.read_text(encoding="utf-8").splitlines()) - 1) if path.exists() else 0
+
+
+def machine_info(repo: Path) -> dict:
+    info = {"platform": platform.platform(), "python": platform.python_version(),
+            "git_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True,
+                                         text=True).stdout.strip()}
+    try:
+        import torch
+        info.update(torch=torch.__version__, cuda=torch.version.cuda,
+                    gpu=torch.cuda.get_device_name(0) if torch.cuda.is_available() else None)
+    except ImportError:
+        pass
+    return info
+
+
+def run_one(store: Store, variant: str, seed: int, command: list[str], info: dict, poll: float = POLL_SECONDS) -> bool:
+    """Train one run, saving a checkpoint to Drive after every epoch. True if it finished."""
+    results = store.results(variant, seed)
+    saved = store.restore_checkpoint(variant, seed)
+    print(f"\n=== {variant} seed{seed}: " + (f"continuing after epoch {saved}" if saved else "starting"), flush=True)
+    results.mkdir(parents=True, exist_ok=True)
+    # one line per session, so a run that moved between GPUs shows all of them
+    with open(results / "machine.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({**info, "from_epoch": (saved or 0) + 1}) + "\n")
+    epochs = finished_epochs(results)
+    process = subprocess.Popen(command, cwd=store.repo)
+    try:
+        while process.poll() is None:
+            time.sleep(poll)
+            now = finished_epochs(results)
+            if now > epochs:                      # epochs.csv is written after the checkpoint is in place
+                epochs = now
+                try:
+                    store.save_checkpoint(variant, seed, epochs)
+                    print(f"=== {variant} seed{seed}: epoch {epochs} saved to Drive", flush=True)
+                except OSError as error:
+                    print(f"=== WARNING: epoch {epochs} NOT saved to Drive: {error}", flush=True)
+    except BaseException:                         # "Stop" in the notebook: do not leave the training running
+        process.terminate()
+        process.wait()
+        raise
+    if process.returncode != 0 or not (results / "training_summary.json").exists():
+        print(f"=== FAILED: {variant} seed{seed} (exit code {process.returncode})", flush=True)
+        return False
+    store.save_finished(variant, seed)
+    shutil.rmtree(store.weights(variant, seed) / "last", ignore_errors=True)
+    print(f"=== {variant} seed{seed}: finished and saved to Drive", flush=True)
+    return True
+
+
+def read_queue(variants: list[str] | None, seeds: list[int] | None) -> list[tuple[str, int]]:
+    blocks = yaml.safe_load((REPO / "configs/ablations.yaml").read_text(encoding="utf-8"))["queue"]
+    queue = [(v, b["seed"]) for b in blocks for v in b["variants"]]
+    unknown = set(variants or []) - {v for v, _ in queue}
+    if unknown:
+        raise SystemExit(f"not in the queue: {sorted(unknown)}")
+    return [(v, s) for v, s in queue if (not variants or v in variants) and (not seeds or s in seeds)]
+
+
+def data_fingerprint(processed: Path) -> dict[str, str]:
+    """Hashes of exactly the content that training and evaluation use, independent of parquet file details."""
+    import pandas as pd
+
+    def digest(frame: pd.DataFrame, columns: list[str]) -> str:
+        rows = [[list(v) if hasattr(v, "__len__") and not isinstance(v, str) else
+                 (None if v is None or v != v else v.item() if hasattr(v, "item") else v) for v in row]
+                for row in frame[columns].itertuples(index=False, name=None)]
+        return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+    read = lambda name: pd.read_parquet(processed / name)      # noqa: E731
+    return {"documents": digest(read("documents.parquet"), ["section_id", "domain", "text"]),
+            "queries": digest(read("queries.parquet"), ["query_uid", "domain", "split", "query", "gold_section_id",
+                                                        "use_for_development", "dev_twin_free"]),
+            "toc": digest(read("toc.parquet"), ["node_id", "domain", "number", "depth", "title", "heading_text",
+                                                "in_corpus", "children"])}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--drive", type=Path)
+    parser.add_argument("--variants", nargs="+")
+    parser.add_argument("--seeds", nargs="+", type=int)
+    parser.add_argument("--status", action="store_true")
+    parser.add_argument("--zip", action="store_true")
+    parser.add_argument("--check-data", action="store_true")
+    args = parser.parse_args()
+
+    if args.check_data:
+        expected = json.loads(FINGERPRINT.read_text(encoding="utf-8"))
+        actual = data_fingerprint(REPO / "data/processed")
+        wrong = [k for k in expected if expected[k] != actual[k]]
+        if wrong:
+            raise SystemExit(f"DATA DIFFERS from the original dataset: {wrong}. Do not train on it.")
+        print("Dataset is identical to the original.")
+        return
+    if args.drive is None:
+        parser.error("--drive is required")
+    store, queue = Store(REPO, args.drive), read_queue(args.variants, args.seeds)
+    done = [run for run in queue if store.is_finished(*run)]
+    if args.status:
+        for variant, seed in queue:
+            saved = next((s["epoch"] for s in store._slots() if (s["variant"], s["seed"]) == (variant, seed)), None)
+            state = "done" if (variant, seed) in done else f"epoch {saved} saved" if saved else "waiting"
+            print(f"{variant:16} seed{seed}  {state}")
+        print(f"{len(done)} of {len(queue)} runs finished")
+        return
+    for run in done:
+        store.restore_finished(*run)
+    if args.zip:
+        bundle = REPO / "experiments" / "phase5_results"
+        with_root = REPO / "experiments" / "bundle"
+        shutil.rmtree(with_root, ignore_errors=True)
+        for variant, seed in done:
+            shutil.copytree(store.results(variant, seed), with_root / "results/phase5/runs" / variant / f"seed{seed}")
+        with_root.mkdir(parents=True, exist_ok=True)
+        archive = shutil.make_archive(str(bundle), "zip", with_root)
+        shutil.copyfile(archive, store.drive / "phase5_results.zip")
+        print(f"{len(done)} finished runs in {store.drive / 'phase5_results.zip'}")
+        return
+
+    info, failed = machine_info(REPO), []
+    print(f"{len(done)} of {len(queue)} runs already finished. This machine: {info.get('gpu')}", flush=True)
+    for variant, seed in queue:
+        if (variant, seed) in done:
+            continue
+        command = [sys.executable, "scripts/run_ablation.py", "--variant", variant, "--seed", str(seed), "--resume"]
+        if not run_one(store, variant, seed, command, info):
+            failed.append(f"{variant} seed{seed}")
+            if len(failed) == 2:
+                raise SystemExit(f"two runs failed ({', '.join(failed)}); stopping so no GPU time is wasted")
+    print("\nQUEUE FINISHED" + (f", failed: {failed}" if failed else ""), flush=True)
+
+
+if __name__ == "__main__":
+    main()
