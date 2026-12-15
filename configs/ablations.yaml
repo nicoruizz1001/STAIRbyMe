@@ -1,0 +1,37 @@
+# Phase 5 ablations and data efficiency (scripts/run_ablation.py). Design and predictions: docs/ablation_design.md.
+# Everything not listed here (backbone, LoRA, optimiser, batches, epoch cap, early stopping, decoding) comes
+# unchanged from the Phase 4 config, so each variant differs from its reference only in the listed factor.
+base_config: configs/generative.yaml
+output_dir: experiments/phase5        # adapters and training state (weights are git-ignored)
+results_dir: results/phase5/runs      # curves and dev predictions (tracked)
+subset_seed: 42                       # one fixed nested order of training questions, whatever the training seed
+shuffle_seed: 42                      # one fixed shuffled hierarchy
+
+variants:
+  # Phase 4 models, repeated here only for extra seeds (5.8). Seed 42 is the Phase 4 run and is not retrained.
+  m6_dsi:   {prompt_style: no_toc,           target_scheme: dsi}
+  m7_flat:  {prompt_style: toc_flat,         target_scheme: heading}
+  m8_stair: {prompt_style: toc_hierarchical, target_scheme: title}
+
+  # 5.3 ToC conditioning and hierarchy representation
+  title_no_toc:  {prompt_style: no_toc,   target_scheme: title}    # M8 without any ToC in the prompt
+  flat_numbered: {prompt_style: toc_flat, target_scheme: title}    # M8 without indentation and ancestor lines
+  # 5.4 no corpus ingestion
+  m8_no_passages: {prompt_style: toc_hierarchical, target_scheme: title, include_passages: false}
+  # 5.5 structural control: same tree and numbers, headings randomly reassigned to the leaf slots of their book
+  m8_shuffled: {prompt_style: toc_hierarchical, target_scheme: title, shuffle_hierarchy: true}
+
+  # 5.7 low data: nested subsets of the training questions; the corpus passages are always kept
+  m6_dsi_q10:   {prompt_style: no_toc, target_scheme: dsi, question_fraction: 0.10}
+  m6_dsi_q25:   {prompt_style: no_toc, target_scheme: dsi, question_fraction: 0.25}
+  m6_dsi_q50:   {prompt_style: no_toc, target_scheme: dsi, question_fraction: 0.50}
+  m8_stair_q10: {prompt_style: toc_hierarchical, target_scheme: title, question_fraction: 0.10}
+  m8_stair_q25: {prompt_style: toc_hierarchical, target_scheme: title, question_fraction: 0.25}
+  m8_stair_q50: {prompt_style: toc_hierarchical, target_scheme: title, question_fraction: 0.50}
+
+# Run order of scripts/run_phase5.sh, by priority: stopping early loses the least important runs.
+queue:
+  - {seed: 42, variants: [title_no_toc, flat_numbered, m8_no_passages, m8_shuffled]}
+  - {seed: 42, variants: [m8_stair_q10, m6_dsi_q10, m8_stair_q25, m6_dsi_q25, m8_stair_q50, m6_dsi_q50]}
+  - {seed: 43, variants: [m8_stair, m7_flat, m6_dsi]}
+  - {seed: 44, variants: [m8_stair, m7_flat, m6_dsi]}
