@@ -28,4 +28,7 @@ for m in m8_stair m7_flat m6_dsi; do
        $PY scripts/eval_generative.py --model "$m" --unconstrained
 done
 step dev_overlap_sensitivity "" $PY scripts/dev_overlap_sensitivity.py
+if [ -d results/phase5/runs ]; then
+  step refresh_ablations "" $PY scripts/analyze_ablations.py
+fi
 echo "$(date -Is) ALL DONE" >> "$LOG"

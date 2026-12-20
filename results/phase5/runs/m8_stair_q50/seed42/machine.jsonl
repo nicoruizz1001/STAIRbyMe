@@ -1,0 +1,1 @@
+{"platform": "Linux-6.6.159+-x86_64-with-glibc2.39", "python": "3.11.18", "git_commit": "de49e19aa48acbb98edb4cd7dd1b4568476c17a2", "torch": "2.6.0+cu124", "cuda": "12.4", "gpu": "NVIDIA L4", "from_epoch": 1}

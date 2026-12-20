@@ -118,8 +118,9 @@ def comparison_table(runs: dict, results: Path, all_domains: list[str]) -> pd.Da
                  for s in ("", "_unconstrained")]
         if all(f.exists() for f in files):
             a, b = ({42: pd.read_parquet(f)} for f in files)
-            rows.append(comparison_row("C8", "5.2", f"{label(model)}, trie", f"{label(model)}, no trie",
-                                       "constrained decoding (H5)", "all domains", a, b))
+            for scope, domains in (("all domains", None), ("excl. education", with_hierarchy)):
+                rows.append(comparison_row("C8", "5.2", f"{label(model)}, trie", f"{label(model)}, no trie",
+                                           "constrained decoding (H5)", scope, a, b, domains=domains))
     return pd.DataFrame(rows)
 
 
@@ -132,7 +133,7 @@ def validity_table(results: Path) -> pd.DataFrame:
                 s = json.loads(path.read_text(encoding="utf-8"))
                 rows.append({"model": label(model), "decoding": decoding, "macro recall@1": s["macro"]["recall@1"],
                              "strict invalid rate@1": s["validity"]["strict_invalid_rate@1"]["macro"],
-                             "invalid share of top 10": s["macro"]["invalid_frac"],
+                             "invalid share after deduplication": s["macro"]["invalid_frac"],
                              "latency median ms": s["latency_ms"]["median"]})
     return pd.DataFrame(rows)
 
@@ -264,7 +265,9 @@ def main() -> None:
             table.to_csv(out / "comparisons.csv", index=False)
             plot_differences(table, out / "figures" / "ablation_differences.png")
             md += ["## Planned comparisons (macro Recall@1, A minus B)", "",
-                   "C1-C7 average over the seeds both models have; McNemar uses the lowest shared seed.", "",
+                   "C1–C7 average over shared training seeds. C8 uses the separate seed 42 laptop evaluations. "
+                   "McNemar uses query counts at the lowest shared seed only. Its p-value tests a different "
+                   "quantity from the multi-seed macro interval.", "",
                    to_markdown(table[["id", "A", "B", "measures", "scope", "n_seeds", "a", "b", "diff", "ci_low",
                                       "ci_high", "cluster_ci_low", "cluster_ci_high", "mcnemar p"]]), "",
                    "![differences](figures/ablation_differences.png)", ""]
@@ -276,7 +279,9 @@ def main() -> None:
                    to_markdown(gap_rows(runs)), "", "![learning curve](figures/learning_curve.png)", ""]
     validity = validity_table(results)
     if not validity.empty:
-        md += ["## Trie constraint (same checkpoint, seed 42)", "", to_markdown(validity), ""]
+        md += ["## Trie constraint (same checkpoint, seed 42)", "",
+               "Strict validity checks the parsed first line. The invalid share uses deduplicated rankings. "
+               "Neither metric measures whole-generation format compliance.", "", to_markdown(validity), ""]
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
     print(f"{len(expected) - len(pending)}/{len(expected)} runs finished; wrote {out / 'summary.md'}")
 

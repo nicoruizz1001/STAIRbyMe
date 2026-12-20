@@ -1,0 +1,237 @@
+{
+  "micro": {
+    "hit@1": 0.7365145228215768,
+    "recall@1": 0.7365145228215768,
+    "hit@3": 0.8360995850622407,
+    "recall@3": 0.8360995850622407,
+    "hit@5": 0.8464730290456431,
+    "recall@5": 0.8464730290456431,
+    "hit@10": 0.8464730290456431,
+    "recall@10": 0.8464730290456431,
+    "mrr@10": 0.7856846473029045,
+    "ndcg@3": 0.7969009551644956,
+    "ndcg@10": 0.8012776336697406,
+    "invalid_rate@1": 0.002074688796680498,
+    "invalid_frac": 0.2377326565143824,
+    "missing_rate": 0.0,
+    "n_queries": 482
+  },
+  "macro": {
+    "hit@1": 0.7471455367984703,
+    "recall@1": 0.7471455367984703,
+    "hit@3": 0.8419066531144859,
+    "recall@3": 0.8419066531144859,
+    "hit@5": 0.850874312148944,
+    "recall@5": 0.850874312148944,
+    "hit@10": 0.850874312148944,
+    "recall@10": 0.850874312148944,
+    "mrr@10": 0.7935855187554094,
+    "ndcg@3": 0.8045034403619514,
+    "ndcg@10": 0.8082870637010046,
+    "invalid_rate@1": 0.00196078431372549,
+    "invalid_frac": 0.22216889421616726,
+    "missing_rate": 0.0,
+    "n_domains": 6
+  },
+  "per_domain": {
+    "education": {
+      "hit@1": 0.7674418604651163,
+      "recall@1": 0.7674418604651163,
+      "hit@3": 0.8837209302325582,
+      "recall@3": 0.8837209302325582,
+      "hit@5": 0.8837209302325582,
+      "recall@5": 0.8837209302325582,
+      "hit@10": 0.8837209302325582,
+      "recall@10": 0.8837209302325582,
+      "mrr@10": 0.821705426356589,
+      "ndcg@3": 0.8377609073089728,
+      "ndcg@10": 0.8377609073089728,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.09375,
+      "missing_rate": 0.0,
+      "n_queries": 43
+    },
+    "finance": {
+      "hit@1": 0.6588235294117647,
+      "recall@1": 0.6588235294117647,
+      "hit@3": 0.7764705882352941,
+      "recall@3": 0.7764705882352941,
+      "hit@5": 0.7764705882352941,
+      "recall@5": 0.7764705882352941,
+      "hit@10": 0.7764705882352941,
+      "recall@10": 0.7764705882352941,
+      "mrr@10": 0.7137254901960784,
+      "ndcg@3": 0.7299698591596666,
+      "ndcg@10": 0.7299698591596666,
+      "invalid_rate@1": 0.011764705882352941,
+      "invalid_frac": 0.3284132841328413,
+      "missing_rate": 0.0,
+      "n_queries": 85
+    },
+    "law": {
+      "hit@1": 0.746268656716418,
+      "recall@1": 0.746268656716418,
+      "hit@3": 0.8656716417910447,
+      "recall@3": 0.8656716417910447,
+      "hit@5": 0.8805970149253731,
+      "recall@5": 0.8805970149253731,
+      "hit@10": 0.8805970149253731,
+      "recall@10": 0.8805970149253731,
+      "mrr@10": 0.8072139303482587,
+      "ndcg@3": 0.819649377238809,
+      "ndcg@10": 0.8260773855682627,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.22377622377622378,
+      "missing_rate": 0.0,
+      "n_queries": 67
+    },
+    "medicine": {
+      "hit@1": 0.7814569536423841,
+      "recall@1": 0.7814569536423841,
+      "hit@3": 0.8874172185430463,
+      "recall@3": 0.8874172185430463,
+      "hit@5": 0.8940397350993378,
+      "recall@5": 0.8940397350993378,
+      "hit@10": 0.8940397350993378,
+      "recall@10": 0.8940397350993378,
+      "mrr@10": 0.8349889624724062,
+      "ndcg@3": 0.847443353003787,
+      "ndcg@10": 0.8502955156400347,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.24022346368715083,
+      "missing_rate": 0.0,
+      "n_queries": 151
+    },
+    "natural_sciences": {
+      "hit@1": 0.8837209302325582,
+      "recall@1": 0.8837209302325582,
+      "hit@3": 0.9069767441860465,
+      "recall@3": 0.9069767441860465,
+      "hit@5": 0.9069767441860465,
+      "recall@5": 0.9069767441860465,
+      "hit@10": 0.9069767441860465,
+      "recall@10": 0.9069767441860465,
+      "mrr@10": 0.8953488372093024,
+      "ndcg@3": 0.8983937151993362,
+      "ndcg@10": 0.8983937151993362,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.25,
+      "missing_rate": 0.0,
+      "n_queries": 43
+    },
+    "social_sciences": {
+      "hit@1": 0.6451612903225806,
+      "recall@1": 0.6451612903225806,
+      "hit@3": 0.7311827956989247,
+      "recall@3": 0.7311827956989247,
+      "hit@5": 0.7634408602150538,
+      "recall@5": 0.7634408602150538,
+      "hit@10": 0.7634408602150538,
+      "recall@10": 0.7634408602150538,
+      "mrr@10": 0.6885304659498208,
+      "ndcg@3": 0.693803430261138,
+      "ndcg@10": 0.7072249993297545,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.1968503937007874,
+      "missing_rate": 0.0,
+      "n_queries": 93
+    }
+  },
+  "counts": {
+    "education": 43,
+    "finance": 85,
+    "law": 67,
+    "medicine": 151,
+    "natural_sciences": 43,
+    "social_sciences": 93
+  },
+  "latency_ms": {
+    "median": 3912.489899958018,
+    "p95": 4770.522914989851,
+    "mean": 4027.639928419738,
+    "n": 482
+  },
+  "validity": {
+    "strict_invalid_rate@1": {
+      "micro": 0.002074688796680498,
+      "macro": 0.00196078431372549,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.011764705882352941,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    },
+    "lenient_invalid_rate@1": {
+      "micro": 0.002074688796680498,
+      "macro": 0.00196078431372549,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.011764705882352941,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    },
+    "number_match_rate@1": {
+      "micro": 0.0,
+      "macro": 0.0,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.0,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    }
+  },
+  "run": {
+    "model": "m7_flat_unconstrained",
+    "params": {
+      "backbone": "Qwen/Qwen2.5-1.5B-Instruct",
+      "prompt_style": "toc_flat",
+      "target_scheme": "heading",
+      "constrained": false,
+      "num_beams": 10,
+      "max_new_tokens": 48,
+      "adapter_path": "C:\\Uni\\CSPROJECTS3RDYEAR\\STAIR\\STAIRbyMe\\experiments\\phase4\\m7_flat\\seed42\\best_adapter",
+      "quantize_4bit": false
+    },
+    "index": {
+      "build_seconds": 8.69521789997816,
+      "index_bytes": 0,
+      "n_units": 413,
+      "details": {
+        "prompt_prefix_tokens_by_domain": {
+          "education": 137,
+          "finance": 579,
+          "law": 349,
+          "medicine": 1044,
+          "natural_sciences": 209,
+          "social_sciences": 830
+        },
+        "model_parameters": 1562179072,
+        "device": "cuda:0",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "longest_identifier_tokens": null
+      }
+    },
+    "rss_mb": 1719.79296875,
+    "cuda_peak_mb": 3789.357421875,
+    "n_queries": 482,
+    "warmup_per_domain": 2,
+    "depth": 10,
+    "wall_seconds": 1990.1889650999801,
+    "output_match_counts": {
+      "exact": 4217,
+      "invalid": 603
+    }
+  },
+  "selection": "dev_selection",
+  "adapter": "C:\\Uni\\CSPROJECTS3RDYEAR\\STAIR\\STAIRbyMe\\experiments\\phase4\\m7_flat\\seed42\\best_adapter",
+  "seed": 42
+}

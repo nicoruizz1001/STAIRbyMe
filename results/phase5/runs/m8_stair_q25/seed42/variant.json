@@ -1,0 +1,20 @@
+{
+  "variant": "m8_stair_q25",
+  "seed": 42,
+  "prompt_style": "toc_hierarchical",
+  "target_scheme": "title",
+  "question_fraction": 0.25,
+  "n_train_questions": 1088,
+  "n_sections_with_questions": 382,
+  "train_questions_by_domain": {
+    "education": 76,
+    "finance": 233,
+    "law": 147,
+    "medicine": 362,
+    "natural_sciences": 108,
+    "social_sciences": 162
+  },
+  "train_uid_sha256": "25bab530aec28b9088832362ef2751d560a03c15d8e0e77b3290b34beee070e9",
+  "subset_seed": 42,
+  "shuffle_seed": 42
+}

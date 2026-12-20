@@ -1,0 +1,229 @@
+{
+  "micro": {
+    "hit@1": 0.6120331950207469,
+    "recall@1": 0.6120331950207469,
+    "hit@3": 0.7655601659751037,
+    "recall@3": 0.7655601659751037,
+    "hit@5": 0.8319502074688797,
+    "recall@5": 0.8319502074688797,
+    "hit@10": 0.9004149377593361,
+    "recall@10": 0.9004149377593361,
+    "mrr@10": 0.7068711717051965,
+    "ndcg@3": 0.7042800745924753,
+    "ndcg@10": 0.7534049375349606,
+    "invalid_rate@1": 0.0,
+    "invalid_frac": 0.0,
+    "missing_rate": 0.0,
+    "n_queries": 482
+  },
+  "macro": {
+    "hit@1": 0.6201203242277756,
+    "recall@1": 0.6201203242277756,
+    "hit@3": 0.7805552547222562,
+    "recall@3": 0.7805552547222562,
+    "hit@5": 0.844008050224942,
+    "recall@5": 0.844008050224942,
+    "hit@10": 0.909079314436113,
+    "recall@10": 0.909079314436113,
+    "mrr@10": 0.7170791311560062,
+    "ndcg@3": 0.7163560244613013,
+    "ndcg@10": 0.7634348253174954,
+    "invalid_rate@1": 0.0,
+    "invalid_frac": 0.0,
+    "missing_rate": 0.0,
+    "n_domains": 6
+  },
+  "per_domain": {
+    "education": {
+      "hit@1": 0.6511627906976745,
+      "recall@1": 0.6511627906976745,
+      "hit@3": 0.9302325581395349,
+      "recall@3": 0.9302325581395349,
+      "hit@5": 0.9302325581395349,
+      "recall@5": 0.9302325581395349,
+      "hit@10": 1.0,
+      "recall@10": 1.0,
+      "mrr@10": 0.7895902547065337,
+      "ndcg@3": 0.8181015763289098,
+      "ndcg@10": 0.8418893403701815,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 43
+    },
+    "finance": {
+      "hit@1": 0.5176470588235295,
+      "recall@1": 0.5176470588235295,
+      "hit@3": 0.7529411764705882,
+      "recall@3": 0.7529411764705882,
+      "hit@5": 0.8352941176470589,
+      "recall@5": 0.8352941176470589,
+      "hit@10": 0.9058823529411765,
+      "recall@10": 0.9058823529411765,
+      "mrr@10": 0.6485901027077497,
+      "ndcg@3": 0.6537783181512646,
+      "ndcg@10": 0.7112126947141607,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 85
+    },
+    "law": {
+      "hit@1": 0.7014925373134329,
+      "recall@1": 0.7014925373134329,
+      "hit@3": 0.8507462686567164,
+      "recall@3": 0.8507462686567164,
+      "hit@5": 0.9552238805970149,
+      "recall@5": 0.9552238805970149,
+      "hit@10": 0.9701492537313433,
+      "recall@10": 0.9701492537313433,
+      "mrr@10": 0.7991708126036484,
+      "ndcg@3": 0.7937069818230317,
+      "ndcg@10": 0.84123376763887,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 67
+    },
+    "medicine": {
+      "hit@1": 0.6688741721854304,
+      "recall@1": 0.6688741721854304,
+      "hit@3": 0.8013245033112583,
+      "recall@3": 0.8013245033112583,
+      "hit@5": 0.8609271523178808,
+      "recall@5": 0.8609271523178808,
+      "hit@10": 0.9205298013245033,
+      "recall@10": 0.9205298013245033,
+      "mrr@10": 0.7515163460527698,
+      "ndcg@3": 0.7489726891201545,
+      "ndcg@10": 0.7920518523302295,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 151
+    },
+    "natural_sciences": {
+      "hit@1": 0.6976744186046512,
+      "recall@1": 0.6976744186046512,
+      "hit@3": 0.7674418604651163,
+      "recall@3": 0.7674418604651163,
+      "hit@5": 0.8372093023255814,
+      "recall@5": 0.8372093023255814,
+      "hit@10": 0.8837209302325582,
+      "recall@10": 0.8837209302325582,
+      "mrr@10": 0.7511904761904762,
+      "ndcg@3": 0.7386478955149515,
+      "ndcg@10": 0.7827642707126351,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 43
+    },
+    "social_sciences": {
+      "hit@1": 0.4838709677419355,
+      "recall@1": 0.4838709677419355,
+      "hit@3": 0.5806451612903226,
+      "recall@3": 0.5806451612903226,
+      "hit@5": 0.6451612903225806,
+      "recall@5": 0.6451612903225806,
+      "hit@10": 0.7741935483870968,
+      "recall@10": 0.7741935483870968,
+      "mrr@10": 0.5624167946748592,
+      "ndcg@3": 0.5449286858294959,
+      "ndcg@10": 0.611457026138896,
+      "invalid_rate@1": 0.0,
+      "invalid_frac": 0.0,
+      "missing_rate": 0.0,
+      "n_queries": 93
+    }
+  },
+  "counts": {
+    "education": 43,
+    "finance": 85,
+    "law": 67,
+    "medicine": 151,
+    "natural_sciences": 43,
+    "social_sciences": 93
+  },
+  "latency_ms": {
+    "median": 2447.870960000728,
+    "p95": 3512.6893397038657,
+    "mean": 2430.4401080059893,
+    "n": 482
+  },
+  "validity": {
+    "strict_invalid_rate@1": {
+      "micro": 0.0,
+      "macro": 0.0,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.0,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    },
+    "lenient_invalid_rate@1": {
+      "micro": 0.0,
+      "macro": 0.0,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.0,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    },
+    "number_match_rate@1": {
+      "micro": 0.0,
+      "macro": 0.0,
+      "per_domain": {
+        "education": 0.0,
+        "finance": 0.0,
+        "law": 0.0,
+        "medicine": 0.0,
+        "natural_sciences": 0.0,
+        "social_sciences": 0.0
+      }
+    }
+  },
+  "run": {
+    "model": "dev_eval",
+    "params": {
+      "backbone": "Qwen/Qwen2.5-1.5B-Instruct",
+      "prompt_style": "toc_hierarchical",
+      "target_scheme": "title",
+      "constrained": true,
+      "num_beams": 10,
+      "max_new_tokens": 48,
+      "adapter_path": null,
+      "quantize_4bit": false
+    },
+    "index": {
+      "build_seconds": 1.1423785789957037,
+      "index_bytes": 0,
+      "n_units": 413,
+      "details": {
+        "prompt_prefix_tokens_by_domain": {
+          "education": 170,
+          "finance": 1397,
+          "law": 652,
+          "medicine": 1857,
+          "natural_sciences": 426,
+          "social_sciences": 1637
+        },
+        "model_parameters": 1562179072,
+        "device": "cuda:0",
+        "gpu": "NVIDIA L4",
+        "longest_identifier_tokens": 25
+      }
+    },
+    "rss_mb": 2161.37890625,
+    "cuda_peak_mb": 4193.55029296875,
+    "n_queries": 482,
+    "warmup_per_domain": 0,
+    "depth": 10
+  }
+}

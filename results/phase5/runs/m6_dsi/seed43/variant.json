@@ -1,0 +1,19 @@
+{
+  "variant": "m6_dsi",
+  "seed": 43,
+  "prompt_style": "no_toc",
+  "target_scheme": "dsi",
+  "n_train_questions": 4350,
+  "n_sections_with_questions": 382,
+  "train_questions_by_domain": {
+    "education": 304,
+    "finance": 931,
+    "law": 586,
+    "medicine": 1449,
+    "natural_sciences": 432,
+    "social_sciences": 648
+  },
+  "train_uid_sha256": "c68aa99ca69ef658cecbbd189b98074bef3f5628aa20ad7c4276418083d8cd91",
+  "subset_seed": 42,
+  "shuffle_seed": 42
+}
