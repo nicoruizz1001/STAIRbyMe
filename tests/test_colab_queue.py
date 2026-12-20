@@ -111,7 +111,12 @@ def test_interrupted_run_continues_first(tmp_path):
 
 def test_queue_filter():
     assert cq.read_queue(["m8_stair"], None) == [("m8_stair", 42), ("m8_stair", 43), ("m8_stair", 44)]
-    assert len(cq.read_queue(None, None)) == 19 and len(cq.read_queue(None, [42])) == 13
+    assert len(cq.read_queue(None, None)) == 24 and len(cq.read_queue(None, [42])) == 18
+    assert cq.read_queue(None, None)[-5:] == [(f"m8_oof_fold{k}", 42) for k in range(5)]     # Phase 6, last
+    command = cq.training_command("m8_oof_fold3", 42)
+    assert command[command.index("--fold") + 1] == "3" and command[command.index("--model") + 1] == "m8_stair"
+    store = cq.Store(REPO_ROOT, REPO_ROOT / "experiments" / "_unused_drive")
+    assert store.results("m8_oof_fold3", 42) == REPO_ROOT / "results/phase6/oof/m8_oof_fold3/seed42"
     assert cq.read_queue(None, None)[:3] == [("m8_stair", 42), ("m7_flat", 42), ("m6_dsi", 42)]
     assert "scripts/train_generative.py" in cq.training_command("m8_stair", 42)         # Phase 4 run
     assert "scripts/run_ablation.py" in cq.training_command("m8_stair", 43)             # Phase 5 extra seed

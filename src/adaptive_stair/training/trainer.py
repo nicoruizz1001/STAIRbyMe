@@ -12,6 +12,9 @@
   directory and swapped in whole, so an interruption never leaves a mix of two epochs. On resume, the step log rows
   of the interrupted epoch are dropped.
 * Curves: ``train_log.csv`` (per step) and ``epochs.csv`` (per epoch) in the results directory, mirrored to MLflow.
+* Fixed-length mode (Phase 6 out-of-fold M8): ``dev_queries=None`` skips dev scoring and keeps every epoch's adapter
+  as ``best_adapter``; ``stop_after`` ends training after that epoch while the learning-rate schedule still spans
+  ``max_epochs``, so the adapter matches the state of a full run at the same epoch.
 """
 
 from __future__ import annotations
@@ -153,7 +156,7 @@ def dev_evaluate(model, tokenizer, model_cfg: dict, eval_cfg: dict, documents, t
 def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, train_queries: pd.DataFrame,
           dev_queries: pd.DataFrame, paths: RunPaths, seed: int, backbone: str | None = None,
           max_epochs: int | None = None, max_steps_per_epoch: int | None = None, resume: bool = False,
-          log=print, mlflow_run=None) -> dict[str, Any]:
+          log=print, mlflow_run=None, stop_after: int | None = None) -> dict[str, Any]:
     import torch
 
     model_cfg, train_cfg, eval_cfg = cfg["models"][name], cfg["train"], cfg["eval"]
@@ -175,7 +178,7 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
     builder = PromptBuilder(tokenizer, model_cfg["prompt_style"], tocs, scheme)
     examples = build_examples(builder, train_queries,
                               documents if train_cfg["include_passages"] else None, train_cfg["passage_words"])
-    leaked = set(e.uid for e in examples) & set(dev_queries["query_uid"])
+    leaked = set(e.uid for e in examples) & set(() if dev_queries is None else dev_queries["query_uid"])
     if leaked:
         raise RuntimeError(f"dev queries in the training set: {sorted(leaked)[:5]}")
     n_batches = len(pack_batches(examples, train_cfg["suffixes_per_batch"], seed))
@@ -214,7 +217,7 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
         if new_log:
             writer.writerow(["epoch", "step", "global_step", "loss", "lr", "tokens", "targets", "seconds"])
         for epoch in range(start_epoch, max_epochs + 1):
-            if bad_epochs >= train_cfg["patience"]:
+            if bad_epochs >= train_cfg["patience"] or (stop_after is not None and epoch > stop_after):
                 break
             model.train()
             model.config.use_cache = False
@@ -245,28 +248,38 @@ def train(name: str, cfg: dict, documents: pd.DataFrame, toc: pd.DataFrame, trai
             train_seconds = time.perf_counter() - epoch_start
             peak_mb = torch.cuda.max_memory_allocated() / 2**20
 
-            eval_start = time.perf_counter()
-            predictions, per_query, summary = dev_evaluate(model, tokenizer, model_cfg, eval_cfg, documents, toc,
-                                                           dev_queries, backbone, seed)
             record = {"epoch": epoch, "train_loss": float(np.mean(losses)), "train_seconds": train_seconds,
-                      "train_tokens": tokens, "tokens_per_second": tokens / train_seconds, "cuda_peak_mb": peak_mb,
-                      "dev_macro_recall@1": summary["macro"]["recall@1"], "dev_macro_mrr@10": summary["macro"]["mrr@10"],
-                      "dev_macro_ndcg@3": summary["macro"]["ndcg@3"], "dev_micro_recall@1": summary["micro"]["recall@1"],
-                      "dev_invalid_rate@1": summary["macro"]["invalid_rate@1"],
-                      "eval_seconds": time.perf_counter() - eval_start}
+                      "train_tokens": tokens, "tokens_per_second": tokens / train_seconds, "cuda_peak_mb": peak_mb}
+            predictions = None
+            if dev_queries is not None:
+                eval_start = time.perf_counter()
+                predictions, per_query, summary = dev_evaluate(model, tokenizer, model_cfg, eval_cfg, documents, toc,
+                                                               dev_queries, backbone, seed)
+                record.update({"dev_macro_recall@1": summary["macro"]["recall@1"],
+                               "dev_macro_mrr@10": summary["macro"]["mrr@10"],
+                               "dev_macro_ndcg@3": summary["macro"]["ndcg@3"],
+                               "dev_micro_recall@1": summary["micro"]["recall@1"],
+                               "dev_invalid_rate@1": summary["macro"]["invalid_rate@1"],
+                               "eval_seconds": time.perf_counter() - eval_start})
             history.append(record)
             log(json.dumps(record))
             if mlflow_run is not None:
                 import mlflow
                 mlflow.log_metrics({k.replace("@", "_at_"): v for k, v in record.items() if k != "epoch"}, step=epoch)
-            key = (record["dev_macro_recall@1"], record["dev_macro_mrr@10"])
-            if best is None or key > (best["dev_macro_recall@1"], best["dev_macro_mrr@10"]):
+            if predictions is None:                   # fixed length: the latest epoch is the one kept
+                improved = True
+            else:
+                key = (record["dev_macro_recall@1"], record["dev_macro_mrr@10"])
+                improved = best is None or key > (best["dev_macro_recall@1"], best["dev_macro_mrr@10"])
+            if improved:
                 best, bad_epochs = record, 0
                 tmp = _fresh_tmp(paths.best)
                 model.save_pretrained(str(tmp))
                 _replace_dir(tmp, paths.best)
-                save_predictions(predictions, per_query, paths.results_dir / "dev_predictions_best_epoch.parquet")
-                (paths.results_dir / "dev_summary_best_epoch.json").write_text(json.dumps(summary, indent=2, default=str))
+                if predictions is not None:
+                    save_predictions(predictions, per_query, paths.results_dir / "dev_predictions_best_epoch.parquet")
+                    (paths.results_dir / "dev_summary_best_epoch.json").write_text(
+                        json.dumps(summary, indent=2, default=str))
             else:
                 bad_epochs += 1
             # adapter, optimizer, scheduler, RNG and trainer state are written together and swapped in at once

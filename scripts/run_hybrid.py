@@ -60,6 +60,48 @@ def load_sources(cfg, processed, train, dev, ids):
     return training, validation, {"train": cache, "dev_sha256": hashes}
 
 
+def load_oof(cfg, train, ids):
+    """Out-of-fold M8 rankings of every training question, or None until all folds are finished."""
+    oof = cfg["oof"]
+    files = [REPO_ROOT / oof["results_dir"] / f"m8_oof_fold{k}" / "seed42" / "oof_predictions.parquet"
+             for k in range(cfg["folds"])]
+    if not all(f.with_name("oof_summary.json").exists() for f in files):
+        return None, {}
+    folds = pd.read_csv(REPO_ROOT / oof["folds_file"])
+    parts, hashes = [], {}
+    for k, path in enumerate(files):
+        meta = read_json(path.with_name("oof_summary.json"))
+        if not meta["run"]["params"]["constrained"] or meta["seed"] != 42 or meta["run"]["depth"] != cfg["depth"]:
+            raise ValueError(f"fold {k}: expected constrained seed 42 M8 at depth {cfg['depth']}")
+        frame = pd.read_parquet(path, columns=["query_uid", "domain", "gold_section_id", "ranked_ids", "scores"])
+        if set(frame.query_uid) != set(folds.loc[folds[oof["design"]] == k, "query_uid"]):
+            raise ValueError(f"fold {k}: predictions do not match the held-out questions in {oof['folds_file']}")
+        parts.append(frame)
+        hashes[f"m8_oof_fold{k}"] = digest(path)
+    return align(train, pd.concat(parts, ignore_index=True), ids), hashes
+
+
+def fit_m10(train, dev, cfg, seed):
+    """M10: the XGBoost pilot's settings on the pool with M8, trained on out-of-fold M8 features."""
+    if set(train.query_uid) & set(dev.query_uid):
+        raise ValueError("train and dev queries overlap")
+    train = train.sort_values(["query_uid", "section_id"]).reset_index(drop=True)
+    columns = train.columns.drop(["query_uid", "section_id", "label"]).tolist()
+    model = XGBRanker(random_state=seed, **cfg["xgb"])
+    model.fit(train[columns], train.label, group=train.groupby("query_uid", sort=False).size().to_numpy())
+    model.save_model(OUT / "m10_xgb.json")
+    return model.predict(dev[columns])
+
+
+def importance(path):
+    """Gain per feature of a saved XGBoost ranker (descriptive only, not causal)."""
+    model = XGBRanker()
+    model.load_model(path)
+    gain = model.get_booster().get_score(importance_type="gain")
+    total = sum(gain.values())
+    return {name: value / total for name, value in gain.items()}
+
+
 def build_pool(queries, frames, names, cfg, headings):
     """Create features before attaching labels. Keep queries whose pool misses the gold."""
     predictions, rows = [], []
@@ -167,10 +209,11 @@ def main():
     with start_run({**base, "hybrid": cfg, "revision": manifest["source"]["revision"]},
                    "phase6-dev-fusion", {"phase": "6"}):
         folds = audit_folds(train, dev, cfg, base["seed"], processed / "query_duplicate_pairs.parquet")
-        predictions, pools = {}, []
+        predictions, pools, dev_rows = {}, [], {}
         for name, sources in cfg["pools"].items():
             frame, rows = build_pool(dev, validation, sources, cfg, headings)
             predictions[name] = frame
+            dev_rows[name] = rows
             if name == cfg["pilot_pool"]:
                 pilot_rows = rows
             if name in (cfg["pilot_pool"], "m9"):
@@ -185,6 +228,29 @@ def main():
         x.to_parquet(TRAIN / "chunk_features.parquet", index=False)
         for name, scores in fit_pilots(x, pilot_rows, cfg, base["seed"]).items():
             predictions[name] = rerank(predictions[pilot], pilot_rows, scores, cfg["depth"])
+        oof_m8, oof_hashes = load_oof(cfg, train, set(headings))
+        oof_rows = []
+        if oof_m8 is not None:
+            m10_pool = cfg["m10_pool"]
+            m10_train, x10 = build_pool(train, {**training, "m8_stair": oof_m8}, cfg["pools"][m10_pool], cfg,
+                                        headings)
+            x10.to_parquet(TRAIN / "m10_features.parquet", index=False)
+            scores = fit_m10(x10, dev_rows[m10_pool], cfg, base["seed"])
+            predictions["m10_xgb"] = rerank(predictions[m10_pool], dev_rows[m10_pool], scores, cfg["depth"])
+            oof_metrics = summarize(score_predictions(oof_m8, docs))
+            oof_rows = [{"M8 rankings": "out-of-fold, train_eligible", "questions": len(oof_m8),
+                         "macro R@1": oof_metrics["macro"]["recall@1"], "macro R@10": oof_metrics["macro"]["recall@10"],
+                         "pool gold present": int(m10_train["pool_hit@10"].sum())},
+                        {"M8 rankings": "full M8, dev_selection", "questions": len(dev),
+                         "macro R@1": summarize(score_predictions(validation["m8_stair"], docs))["macro"]["recall@1"],
+                         "macro R@10": summarize(score_predictions(validation["m8_stair"], docs))["macro"]["recall@10"],
+                         "pool gold present": int(predictions[m10_pool]["pool_hit@10"].sum())}]
+        gains = {name: importance(OUT / f"{name}.json") for name in ("chunk_xgb", "m10_xgb")
+                 if name in predictions}
+        gain_table = pd.DataFrame(gains).fillna(0.0).rename_axis("feature").reset_index()
+        if not gain_table.empty:
+            gain_table = gain_table.sort_values(gain_table.columns[-1], ascending=False)
+            gain_table.to_csv(OUT / "feature_importance.csv", index=False)
         ref = validation["bm25_chunk"].set_index("query_uid")
         reference = ref.ranked_ids.str[0].eq(ref.gold_section_id).astype(float)
         metrics, details = [], []
@@ -195,7 +261,7 @@ def main():
         table = pd.DataFrame(metrics)
         table.to_csv(OUT / "metrics.csv", index=False)
         pd.DataFrame(details).to_csv(OUT / "by_domain.csv", index=False)
-        hashes.update({"config": cfg, "seed": base["seed"], "revision": manifest["source"]["revision"],
+        hashes.update({"oof_sha256": oof_hashes, "config": cfg, "seed": base["seed"], "revision": manifest["source"]["revision"],
                        "folds_sha256": digest(OUT / "folds.csv"), "dev_uids": selection_fingerprint(dev.query_uid)})
         (OUT / "manifest.json").write_text(json.dumps(hashes, indent=2))
         counts = ", ".join(f"{k} {v}" for k, v in dev.groupby("domain").size().items())
@@ -211,7 +277,10 @@ def main():
                 "The pairs use BM25 and dense retrieval at the indicated granularity. "
                 "The other three-source pool adds M8 to the chunk pair. "
                 f"RRF uses equal weights and constant {cfg['rrf_constant']}. "
-                "The two learned pilots use only frozen chunk sources. M10 still requires out-of-fold M8 scores.", "",
+                "The two learned pilots use only frozen chunk sources. "
+                + ("M10 (m10_xgb) reranks the chunk + M8 pool with the pilot's XGBoost settings, trained on "
+                   "out-of-fold M8 rankings of the training questions (see below)." if oof_rows else
+                   "M10 still requires out-of-fold M8 scores."), "",
                 "## Candidate coverage", "",
                 "Union@k is macro gold coverage before reranking, taking k from each source. "
                 "Gold present counts individual questions at depth 10. The full union may exceed ten candidates.", "",
@@ -225,10 +294,22 @@ def main():
                 "The registered design holds out entire sections. The family sensitivity split holds out "
                 "connected answer and wording groups. These are exposure checks only. No M8 fold accuracy "
                 "is inferred. See [the method](../../docs/hybrid_design.md) for limitations.", ""]
+        if oof_rows:
+            body += ["## Out-of-fold M8 (M10 training input)", "",
+                     f"Five M8 adapters, each trained without one fold of the {cfg['oof']['design']} split for "
+                     f"{cfg['oof']['epochs']} epochs, rank their held-out questions. M10 is trained on these "
+                     "rankings and applied to the full M8's dev rankings. Similar quality on both rows means "
+                     "the ranker sees M8 scores like those it meets on dev.", "",
+                     to_markdown(pd.DataFrame(oof_rows), digits=4), ""]
+        if not gain_table.empty:
+            body += ["## Feature importance (XGBoost gain share)", "",
+                     "Descriptive only: gain is shared among correlated features and does not show causal effect.", "",
+                     to_markdown(gain_table.head(15), digits=4), ""]
         (OUT / "summary.md").write_text("\n".join(body), encoding="utf-8")
         for file in ("manifest.json", "summary.md", "metrics.csv", "fold_counts.csv", "by_domain.csv",
-                     "chunk_xgb.json", "chunk_logistic.json"):
-            mlflow.log_artifact(str(OUT / file))
+                     "chunk_xgb.json", "chunk_logistic.json", "m10_xgb.json", "feature_importance.csv"):
+            if (OUT / file).exists():
+                mlflow.log_artifact(str(OUT / file))
         print("\n".join(body))
 
 

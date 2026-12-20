@@ -41,3 +41,21 @@ Each training query is held out once per design. Support counts training questio
 | dev | 482 | 8 | 0.0166 |
 
 The registered design holds out entire sections. The family sensitivity split holds out connected answer and wording groups. These are exposure checks only. No M8 fold accuracy is inferred. See [the method](../../docs/hybrid_design.md) for limitations.
+
+## Feature importance (XGBoost gain share)
+
+Descriptive only: gain is shared among correlated features and does not show causal effect.
+
+| feature | chunk_xgb |
+|---|---|
+| bm25_chunk_rr | 0.6377 |
+| dense_chunk_rr | 0.2527 |
+| bm25_chunk_gap | 0.0299 |
+| agreement | 0.0253 |
+| dense_chunk_score | 0.0159 |
+| dense_chunk_gap | 0.0118 |
+| dense_chunk_rank | 0.0114 |
+| bm25_chunk_rank | 0.0077 |
+| bm25_chunk_score | 0.0043 |
+| title_overlap | 0.0022 |
+| depth | 0.0010 |

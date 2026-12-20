@@ -71,6 +71,7 @@
     "dense_section": "146c49011955fe1a4503dd677192ce8625795f661c745047d2760ed8322b4506",
     "m8_stair": "52a6a37daf4c91868716ea43bc9d62469524fc598b42fa2b5464c7e78b83f961"
   },
+  "oof_sha256": {},
   "config": {
     "folds": 5,
     "near_duplicate_cosine": 0.85,
@@ -106,7 +107,15 @@
       "objective": "rank:ndcg",
       "eval_metric": "ndcg@10",
       "n_jobs": 4
-    }
+    },
+    "oof": {
+      "design": "family",
+      "epochs": 5,
+      "folds_file": "results/phase6/folds.csv",
+      "output_dir": "experiments/phase6/oof",
+      "results_dir": "results/phase6/oof"
+    },
+    "m10_pool": "chunk_with_stair"
   },
   "seed": 42,
   "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",

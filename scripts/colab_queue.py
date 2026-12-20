@@ -1,6 +1,7 @@
 """Train the Phase 4 models and the Phase 5 queue on Google Colab, with everything that matters on Drive.
 
-The three Phase 4 models (seed 42) come first, then the queue of configs/ablations.yaml. Colab deletes its disk when a
+The three Phase 4 models (seed 42) come first, then the queue of configs/ablations.yaml, then the five Phase 6
+out-of-fold M8 runs (m8_oof_fold0-4, scripts/train_generative.py --fold k). Colab deletes its disk when a
 session ends, so this script wraps scripts/train_generative.py and scripts/run_ablation.py:
 * after every epoch, the checkpoint and curves of the current run are saved to Drive (two alternating files, so a
   disconnect during a save still leaves the previous one);
@@ -36,6 +37,7 @@ REPO = Path(__file__).resolve().parents[1]
 FINGERPRINT = REPO / "configs" / "data_fingerprint.json"
 POLL_SECONDS = 5
 CORE, CORE_SEED = ("m8_stair", "m7_flat", "m6_dsi"), 42          # the Phase 4 models
+OOF = tuple(f"m8_oof_fold{k}" for k in range(5))                  # Phase 6 out-of-fold M8 (seed 42)
 
 
 def is_phase4(variant: str, seed: int) -> bool:
@@ -50,11 +52,13 @@ class Store:
         self.drive.mkdir(parents=True, exist_ok=True)
 
     def results(self, variant: str, seed: int) -> Path:
-        root = "results/phase4" if is_phase4(variant, seed) else "results/phase5/runs"
+        root = ("results/phase4" if is_phase4(variant, seed) else "results/phase6/oof" if variant in OOF
+                else "results/phase5/runs")
         return self.repo / root / variant / f"seed{seed}"
 
     def weights(self, variant: str, seed: int) -> Path:
-        root = "experiments/phase4" if is_phase4(variant, seed) else "experiments/phase5"
+        root = ("experiments/phase4" if is_phase4(variant, seed) else "experiments/phase6/oof" if variant in OOF
+                else "experiments/phase5")
         return self.repo / root / variant / f"seed{seed}"
 
     def finished_dir(self, variant: str, seed: int) -> Path:
@@ -169,7 +173,8 @@ def run_one(store: Store, variant: str, seed: int, command: list[str], info: dic
         process.terminate()
         process.wait()
         raise
-    if process.returncode != 0 or not (results / "training_summary.json").exists():
+    done_file = "oof_summary.json" if variant in OOF else "training_summary.json"   # written last
+    if process.returncode != 0 or not (results / done_file).exists():
         print(f"=== FAILED: {variant} seed{seed} (exit code {process.returncode})", flush=True)
         return False
     store.save_finished(variant, seed)
@@ -180,7 +185,8 @@ def run_one(store: Store, variant: str, seed: int, command: list[str], info: dic
 
 def read_queue(variants: list[str] | None, seeds: list[int] | None) -> list[tuple[str, int]]:
     blocks = yaml.safe_load((REPO / "configs/ablations.yaml").read_text(encoding="utf-8"))["queue"]
-    queue = [(m, CORE_SEED) for m in CORE] + [(v, b["seed"]) for b in blocks for v in b["variants"]]
+    queue = ([(m, CORE_SEED) for m in CORE] + [(v, b["seed"]) for b in blocks for v in b["variants"]]
+             + [(v, CORE_SEED) for v in OOF])
     unknown = set(variants or []) - {v for v, _ in queue}
     if unknown:
         raise SystemExit(f"not in the queue: {sorted(unknown)}")
@@ -197,6 +203,9 @@ def interrupted_first(queue: list[tuple[str, int]], store: Store) -> list[tuple[
 
 
 def training_command(variant: str, seed: int) -> list[str]:
+    if variant in OOF:
+        return [sys.executable, "scripts/train_generative.py", "--model", "m8_stair", "--fold",
+                variant.removeprefix("m8_oof_fold"), "--seed", str(seed), "--resume"]
     if is_phase4(variant, seed):
         return [sys.executable, "scripts/train_generative.py", "--model", variant, "--seed", str(seed), "--resume"]
     return [sys.executable, "scripts/run_ablation.py", "--variant", variant, "--seed", str(seed), "--resume"]

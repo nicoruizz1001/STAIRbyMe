@@ -19,3 +19,12 @@ xgb:
   objective: rank:ndcg
   eval_metric: ndcg@10
   n_jobs: 4
+# M10: out-of-fold M8 rankings of the training questions (scripts/train_generative.py --fold k).
+# Lean plan (2026-12-19): family split only, fixed 5 epochs (the full M8's best epoch) with the 10-epoch schedule.
+oof:
+  design: family
+  epochs: 5
+  folds_file: results/phase6/folds.csv
+  output_dir: experiments/phase6/oof
+  results_dir: results/phase6/oof
+m10_pool: chunk_with_stair

@@ -61,3 +61,19 @@ on this specific measure. Neither split estimates the effect on M8 accuracy unti
 Preserve the registered section split for M10 and use the family split as a sensitivity analysis. Each fold
 requires a fresh adapter trained only on the complement plus the corpus. Never score the training questions
 with the existing full M8 adapter to train M10. Verify one out-of-fold record per eligible UID before fitting.
+
+## M10 with out-of-fold M8 (lean plan, 19 December 2026)
+
+Only the family design is trained. Each fold adapter is M8 trained on the other four folds plus the corpus for a fixed
+5 epochs (the full M8's best epoch), keeping the 10-epoch learning-rate schedule, with no dev scoring. It then ranks
+its held-out questions with the same constrained beam search as the dev evaluation:
+
+```bash
+python scripts/train_generative.py --model m8_stair --fold 0 --resume      # on Colab: colab_queue.py runs folds 0-4
+python scripts/run_hybrid.py                                               # adds m10_xgb once all five folds exist
+```
+
+M10 uses the `chunk_with_stair` pool (M1, M3, M8) and the pilot's XGBoost settings, with no tuning. It is trained on the
+out-of-fold M8 rankings and applied to the full M8's dev rankings. The report compares out-of-fold and dev M8 quality,
+because the ranker is only useful if the two look alike. The section-design folds were not trained; see the
+protocol change log for the reason.
