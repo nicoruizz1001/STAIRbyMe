@@ -155,6 +155,12 @@ It trains the Phase 4 models and then the same queue, keeps checkpoints on Googl
 **While training on the laptop:** `progress.bat` shows progress and time left, and
 `python scripts/gpu_throttle.py --target 70` limits average GPU use.
 
+## Phase 6 development pilot
+
+The [methods and commands](docs/hybrid_design.md) cover M9 rank fusion, candidate pools, two five-fold
+designs and exploratory logistic and XGBoost chunk rankers. See the [dev results](results/phase6/summary.md).
+The registered M10 ranker still needs out-of-fold M8 predictions.
+
 ## Experiment tracking
 Runs are logged to a local MLflow store (`./mlruns`). To browse them: `mlflow ui --backend-store-uri mlruns`.
 

@@ -1,0 +1,21 @@
+# Phase 6, fixed development comparisons. Names are also feature prefixes.
+folds: 5
+near_duplicate_cosine: 0.85
+depth: 10
+rrf_constant: 60
+pools:
+  section_pair: [bm25_section, dense_section]
+  m9: [bm25_section, dense_section, m8_stair]
+  chunk_pair: [bm25_chunk, dense_chunk]
+  chunk_with_stair: [bm25_chunk, dense_chunk, m8_stair]
+# Exploratory supervised baselines. M8 requires separate out-of-fold training.
+pilot_pool: chunk_pair
+logistic_c: 1.0
+xgb:
+  n_estimators: 100
+  learning_rate: 0.05
+  max_depth: 4
+  min_child_weight: 5
+  objective: rank:ndcg
+  eval_metric: ndcg@10
+  n_jobs: 4

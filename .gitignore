@@ -23,6 +23,7 @@ data/processed/**
 *.faiss
 checkpoints/
 experiments/**/checkpoints/
+experiments/phase6/train/
 hf_cache/
 
 # Tracking

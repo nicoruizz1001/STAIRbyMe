@@ -1,0 +1,115 @@
+{
+  "train": {
+    "inputs": {
+      "depth": 10,
+      "sources": {
+        "bm25_chunk": {
+          "kind": "bm25",
+          "params": {
+            "unit": "chunk",
+            "chunk_words": 100,
+            "k1": 1.5,
+            "b": 0.5,
+            "title_prefix": true
+          },
+          "grid_point": {
+            "chunk_words": 100,
+            "k1": 1.5,
+            "b": 0.5,
+            "title_prefix": true
+          },
+          "selected_on": "dev_selection",
+          "selection_metric": [
+            "macro",
+            "recall@1"
+          ]
+        },
+        "dense_chunk": {
+          "kind": "dense",
+          "params": {
+            "unit": "chunk",
+            "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+            "window_tokens": 64,
+            "overlap": 0.5,
+            "title_prefix": false
+          },
+          "grid_point": {
+            "window_tokens": 64,
+            "overlap": 0.5,
+            "title_prefix": false
+          },
+          "selected_on": "dev_selection",
+          "selection_metric": [
+            "macro",
+            "recall@1"
+          ]
+        }
+      },
+      "uids": "6a91b2ceec42157da2f99efca8ca5b2791e1d56f0feb2dce62424a7818a2fc01",
+      "text": "31d017f7e0ef001b5f6de74a40cd9f4e7de70a2f3580ccf21cc73d5df758eee5",
+      "documents": "2f083ccc629b4d6a5fb30c6168aa91bc648851fb8505edcbbb1c6828772ebfa8",
+      "code": {
+        "__init__.py": "54671aefb1db3a9185680cfca74b6d89e3fcc686a8b6ef1c60ff75b5bce4cc39",
+        "base.py": "c2d2fded606dcdc47af45dfa17e7288c429295fdcbb11673cb7e73602b4ca88e",
+        "chunking.py": "91bd0f974ac439ea9d3ec9f6395af7353182b41aed20609258c23190758b30ce",
+        "dense.py": "799b41a20283dd6b14f407127e92a5c423a39c366da047fe7c2bf5b725cc817a",
+        "generative.py": "8699050d675f080b006196971fab1c906c8a4fc3b47b06ae39526e4ee9cd10d4",
+        "lexical.py": "390efb1e1dbfa3e009a017856b35eb4022cd44d85a7b4d2acc4828b193c3772f",
+        "random_baseline.py": "e5a6bbbe9b64814f8b7cf3b97cd361bf6b4955769dccaed6468e4deb9f6f18d9",
+        "registry.py": "3c734554ad780d9b8b64f5b3deb66d962955eb177bf9664f7691827423f68108"
+      }
+    },
+    "files": {
+      "bm25_chunk": "d6d2f5753de32eee6a813ff7378a2b2a00a838194b55da70475ef54de896186d",
+      "dense_chunk": "a1a0a580c16abcee64d2e857b068f3d8a9b9cdcd548909444ce7741512df7405"
+    }
+  },
+  "dev_sha256": {
+    "bm25_chunk": "14ec7d55088460a3c9f65ae27fe8030e9b3a0701b72293732fdd3209b7079c2a",
+    "bm25_section": "76d29865b2033b6bf4ed7bca56ed8ea6a305b150254238f77dfdd694a81b45cc",
+    "dense_chunk": "a0c75cabcb357257936caa8dc861dc757c28dfa7a665b2710aa6c63936ad3b31",
+    "dense_section": "146c49011955fe1a4503dd677192ce8625795f661c745047d2760ed8322b4506",
+    "m8_stair": "52a6a37daf4c91868716ea43bc9d62469524fc598b42fa2b5464c7e78b83f961"
+  },
+  "config": {
+    "folds": 5,
+    "near_duplicate_cosine": 0.85,
+    "depth": 10,
+    "rrf_constant": 60,
+    "pools": {
+      "section_pair": [
+        "bm25_section",
+        "dense_section"
+      ],
+      "m9": [
+        "bm25_section",
+        "dense_section",
+        "m8_stair"
+      ],
+      "chunk_pair": [
+        "bm25_chunk",
+        "dense_chunk"
+      ],
+      "chunk_with_stair": [
+        "bm25_chunk",
+        "dense_chunk",
+        "m8_stair"
+      ]
+    },
+    "pilot_pool": "chunk_pair",
+    "logistic_c": 1.0,
+    "xgb": {
+      "n_estimators": 100,
+      "learning_rate": 0.05,
+      "max_depth": 4,
+      "min_child_weight": 5,
+      "objective": "rank:ndcg",
+      "eval_metric": "ndcg@10",
+      "n_jobs": 4
+    }
+  },
+  "seed": 42,
+  "revision": "48d3b3545950b3857dc3657fb22e4b79b8ed8df5",
+  "folds_sha256": "a025d740f1a8f0eac23c8caadac86c9862768383a721b0de990798e8c571e03f",
+  "dev_uids": "6604179916baa8a27bb7840e4212233d4e8bf68cfc25895842f6e9f42af39ca4"
+}
